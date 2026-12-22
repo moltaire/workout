@@ -13,7 +13,6 @@
              image   optional { file, author, licence, url }; none are used at present */
 
 const EQUIPMENT = {
-  counter:   'Kitchen counter or solid table (hands only)',
   chair:     'Sturdy chair or bench',
   dumbbell:  'Dumbbell or kettlebell',
   band:      'Long band',
@@ -25,7 +24,7 @@ const EQUIPMENT = {
 };
 
 const SETUPS = {
-  home:   { name: 'Home',   has: ['counter', 'chair', 'dumbbell', 'band', 'ringsDoor'] },
+  home:   { name: 'Home',   has: ['chair', 'dumbbell', 'band', 'ringsDoor'] },
   travel: { name: 'Travel', has: [] },
 };
 
@@ -73,8 +72,6 @@ const STRENGTH = {
   pushup: [
     { id: 'wall-pushup', name: 'Wall push-up', work: 35, basis: 'convention', src: ['acePushup'],
       muscles: ['chest', 'triceps', 'front shoulder'], cues: ['Hands on the wall at chest height', 'Body in one straight line', 'Step further back to make it harder'] },
-    { id: 'counter-pushup', name: 'Counter push-up', needs: ['counter'], work: 35, basis: 'guide', src: ['ebben', db('Incline_Push-Up')],
-      muscles: ['chest', 'triceps', 'front shoulder'], cues: ['Check that the surface cannot slide or tip', 'Lower your chest to the edge', 'Keep hips and shoulders in line'] },
     { id: 'knee-pushup', name: 'Knee push-up', work: 35, basis: 'guide', src: ['acePushup', 'ebben'],
       muscles: ['chest', 'triceps', 'front shoulder'], cues: ['Straight line from knees to head', 'Lower your chest between your hands', 'Keep your hips from dropping'] },
     { id: 'chair-pushup', name: 'Chair push-up', needs: ['chair'], work: 35, basis: 'guide', src: ['ebben', db('Incline_Push-Up')],
@@ -243,9 +240,8 @@ const WARMUP = [
 /* Plain descriptions for someone who has never seen the exercise. Every id needs one. */
 const HOW = {
   'wall-pushup': 'Stand an arm’s length from a wall with your hands flat on it. Bend your elbows to bring your chest towards the wall, then push back. The easiest push-up there is.',
-  'counter-pushup': 'A push-up with your hands on the edge of a kitchen counter and your feet on the floor behind you. The higher your hands, the lighter it gets.',
   'knee-pushup': 'A push-up with your knees on the floor instead of your toes. Your body stays straight from knees to head.',
-  'chair-pushup': 'A push-up with your hands on a chair seat and your toes on the floor. Harder than at the counter, easier than on the floor.',
+  'chair-pushup': 'A push-up with your hands on a chair seat and your toes on the floor. Easier than on the floor.',
   'pushup': 'The classic. Hands and toes on the floor, body straight as a board. Lower your chest almost to the floor, then push back up.',
   'diamond-pushup': 'A push-up with your hands close together under your chest, thumbs and index fingers forming a diamond. This moves more of the work to the back of your arms.',
   'decline-pushup': 'A push-up with your feet up on a chair and your hands on the floor. More of your weight goes onto your arms and upper chest.',

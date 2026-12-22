@@ -67,7 +67,7 @@ const RESULTS = [];
   test('pain also blocks harder versions, not easier ones', () => {
     const s = S(); s.paused = ['chair-pushup'];
     const n = E.usable(s, s.setups.home.has).filter(x => x.ladder === 'pushup').map(x => x.id);
-    eq(n, ['wall-pushup', 'counter-pushup', 'knee-pushup']); eq(E.plan(s, T0).items[0].ex, 'knee-pushup');
+    eq(n, ['wall-pushup', 'knee-pushup']); eq(E.plan(s, T0).items[0].ex, 'knee-pushup');
   });
   test('an empty slot is reported', () => {
     const s = S({ setup: 'travel' }); s.vetoes = E.rungs('floorPull').map(x => x.id);
