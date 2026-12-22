@@ -17,6 +17,7 @@ Open the [app](https://moltaire.github.io/workout/) on a phone and add it to the
 | `index.html` | Screens |
 | `engine.js` | Planning, progression, running a workout |
 | `catalog.js` | Exercises, ladders, cues, sources |
+| `themes.js` | Colour schemes |
 | `store.js` | Saving, backup and import |
 | `sw.js` | Offline support |
 
@@ -37,5 +38,7 @@ After editing `catalog.js`, this checks it and rebuilds the catalogue page:
 ```bash
 node tools/build-catalogue-doc.js
 ```
+
+Before publishing a change, raise `V` in `sw.js` and every `?v=` in `index.html` together. That keeps phones from mixing old and new files; the tests check that they match.
 
 Not medical advice.

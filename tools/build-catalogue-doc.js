@@ -11,12 +11,14 @@ const seen = new Set();
 for (const x of all) {
   if (seen.has(x.id)) bad(`duplicate id ${x.id}`);
   seen.add(x.id);
+  if (!C.HOW[x.id]) bad(`${x.id}: no description`);
   if (!x.cues || !x.cues.length) bad(`${x.id}: no cues`);
   if (!['guide', 'convention'].includes(x.basis)) bad(`${x.id}: bad basis`);
   if (x.basis === 'guide' && !x.src.length) bad(`${x.id}: 'guide' without a source`);
   for (const s of x.src) if (!srcOf(s)) bad(`${x.id}: unknown source ${s}`);
   for (const n of x.needs || []) if (!C.EQUIPMENT[n]) bad(`${x.id}: unknown equipment ${n}`);
 }
+for (const id in C.HOW) if (!seen.has(id)) bad(`description for unknown exercise ${id}`);
 for (const x of strength) {
   if (!C.LADDERS[x.ladder]) bad(`${x.id}: unknown ladder ${x.ladder}`);
   if (!(x.work > 0)) bad(`${x.id}: no work time`);
@@ -60,12 +62,12 @@ ${cover.map(([nm, c]) => `| ${nm} | ${c.join(' | ')} |`).join('\n')}
 for (const [slot, title] of [['push', 'Push'], ['pull', 'Pull'], ['legs', 'Legs'], ['core', 'Core']]) {
   md += `## ${title}\n\n`;
   for (const [id, l] of Object.entries(C.LADDERS).filter(([, l]) => l.slot === slot)) {
-    md += `### ${l.name}\n\n${l.load ? 'These take turns. You progress by adding resistance, not by moving down the table.\n\n' : ''}| # | Exercise | Needs | Target | Cues | Source |\n|---|---|---|---|---|---|\n`;
-    md += C.STRENGTH[id].map((x, i) => `| ${i + 1} | **${x.name}** | ${needs(x)} | ${range(x)} | ${x.cues.join('. ')}. | ${srcs(x)} |`).join('\n') + '\n\n';
+    md += `### ${l.name}\n\n${l.load ? 'These take turns. You progress by adding resistance, not by moving down the table.\n\n' : ''}| # | Exercise | Needs | Target | How it works | Cues | Source |\n|---|---|---|---|---|---|---|\n`;
+    md += C.STRENGTH[id].map((x, i) => `| ${i + 1} | **${x.name}** | ${needs(x)} | ${range(x)} | ${C.HOW[x.id]} | ${x.cues.join('. ')}. | ${srcs(x)} |`).join('\n') + '\n\n';
   }
 }
-md += `## Finishers\n\n| Exercise | Impact | Cues | Source |\n|---|---|---|---|\n${C.FINISHERS.map(x => `| **${x.name}** | ${x.impact} | ${x.cues.join('. ')}. | ${srcs(x)} |`).join('\n')}\n\n`;
-md += `## Warm-up\n\n| Exercise | Cues | Source |\n|---|---|---|\n${C.WARMUP.map(x => `| **${x.name}** | ${x.cues.join('. ')}. | ${srcs(x)} |`).join('\n')}\n`;
+md += `## Finishers\n\n| Exercise | Impact | How it works | Cues | Source |\n|---|---|---|---|---|\n${C.FINISHERS.map(x => `| **${x.name}** | ${x.impact} | ${C.HOW[x.id]} | ${x.cues.join('. ')}. | ${srcs(x)} |`).join('\n')}\n\n`;
+md += `## Warm-up\n\n| Exercise | How it works | Cues | Source |\n|---|---|---|---|\n${C.WARMUP.map(x => `| **${x.name}** | ${C.HOW[x.id]} | ${x.cues.join('. ')}. | ${srcs(x)} |`).join('\n')}\n`;
 fs.writeFileSync(path.join(root, 'docs/catalogue.md'), md);
 console.log(`ok: ${all.length} exercises (${strength.length} strength), guide ${n('guide')}, convention ${n('convention')}`);
 console.log(cover.map(([a, c]) => `${a}: push/pull/squat/hinge/core = ${c.join('/')}`).join('\n'));

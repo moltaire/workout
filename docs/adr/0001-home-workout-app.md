@@ -166,7 +166,8 @@ Follow projector and pomodoro: **plain HTML, CSS and JavaScript, no framework, n
 | `index.html` | Interface and styles |
 | `engine.js` | Planning, progression and the running workout, with no page or storage access |
 | `store.js` | The only code that touches localStorage |
-| `catalog.js` | Exercise catalogue |
+| `catalog.js` | Exercise catalogue and descriptions |
+| `themes.js` | Colour schemes |
 | `tests.js`, `tests.html` | Engine tests, run in Node or the browser |
 | `manifest.json`, `sw.js` | Home-screen install and offline use |
 
@@ -186,7 +187,11 @@ Safari can delete a site's stored data after seven days of browser use without a
 
 ### 9. Interface
 
-Reuse projector's design tokens: dark ground, olive accent, Inter, restrained motion. Three main screens, plus Settings:
+Seven colour schemes in `themes.js`, chosen in Settings. The default is Volt (black, lime, pink); projector's muted olive look remains as an option. In the other six, the whole screen has one colour while working and another while resting, so the phase is visible from a distance. Tests require at least 4.5:1 contrast for text in every scheme.
+
+Every exercise has a plain description behind an info button, wherever it is named.
+
+Three main screens, plus Settings:
 
 1. **Today:** the next session, its length, the current setup, and one Start button
 2. **Workout:** one exercise at a time, large target and timer, buttons reachable by thumb

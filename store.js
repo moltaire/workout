@@ -6,7 +6,7 @@ const Store = (() => {
   const defaults = () => ({
     v: VERSION,
     ready: false,                 // first-run check done
-    settings: { length: 20, finisher: true, jumps: true, sound: true, setup: 'home', kgStep: 2 },
+    settings: { length: 20, finisher: true, jumps: true, sound: true, setup: 'home', kgStep: 2, theme: 'volt' },
     setups: JSON.parse(JSON.stringify(CATALOG.SETUPS)),
     vetoes: [], paused: [],
     overrides: [],                // levels set by hand: { at, ex }
@@ -43,6 +43,7 @@ const Store = (() => {
       length: [15, 20, 30, 40].includes(s.length) ? s.length : 20,
       finisher: s.finisher !== false, jumps: s.jumps !== false, sound: s.sound !== false,
       setup: out.setups[s.setup] ? s.setup : Object.keys(out.setups)[0],
+      theme: Object.keys(THEMES).includes(s.theme) ? s.theme : 'volt',
       kgStep: num(s.kgStep, 2) > 0 ? num(s.kgStep, 2) : 2,
     };
     out.overrides = (Array.isArray(raw.overrides) ? raw.overrides : []).filter(o => isObj(o) && Number.isFinite(o.at) && typeof o.ex === 'string');

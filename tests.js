@@ -121,6 +121,19 @@ const RESULTS = [];
     eq(E.progress(s).ladder.pushup.rung, E.EX['knee-pushup'].rung);
   });
 
+  /* colours */
+  const { THEMES: TH, themeColours: tc } = typeof themeColours !== 'undefined' ? { THEMES, themeColours } : require('./themes.js');
+  const lum = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  for (const id in TH) test(`${TH[id].name}: all text is readable (4.5:1)`, () => {
+    for (const ph of ['', 'work', 'rest']) {
+      const c = tc(id, ph), bad = [];
+      for (const [f, b] of [['text', 'bg'], ['text', 'card'], ['text', 'sheet'], ['text', 'line'], ['dim', 'bg'], ['dim', 'card'], ['dim', 'sheet'], ['on', 'main'], ['main', 'bg'], ['main', 'card'], ['main', 'sheet'], ['warn', 'bg'], ['warn', 'card'], ['warn', 'sheet']])
+        if (ratio(c[f], c[b]) < 4.5) bad.push(`${ph || 'normal'} ${f}/${b} ${ratio(c[f], c[b]).toFixed(1)}`);
+      ok(!bad.length, bad.join(', '));
+    }
+  });
+
   /* running */
   test('a full workout is logged as complete', () => {
     const s = S(), r = run(s, E.plan(s, T0), T0);
@@ -156,6 +169,11 @@ const RESULTS = [];
   });
 }
 if (typeof module !== 'undefined') {
+  // Release check, Node only: page and offline worker must agree on files and version.
+  const fs = require('fs'), read = f => fs.readFileSync(__dirname + '/' + f, 'utf8');
+  const v = read('sw.js').match(/const V = (\d+)/)[1], page = [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).sort();
+  const worker = [...read('sw.js').match(/\.\.\.\[(.*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => `${m[1]}?v=${v}`).sort();
+  RESULTS.push([JSON.stringify(page) === JSON.stringify(worker), 'page and offline worker load the same versioned files', `${page} vs ${worker}`]);
   for (const [ok, n, e] of RESULTS) if (!ok) console.log('FAIL', n, '\n    ', e);
   const bad = RESULTS.filter(r => !r[0]).length;
   console.log(`${RESULTS.length - bad} of ${RESULTS.length} passed`);
