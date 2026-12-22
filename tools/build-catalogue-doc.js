@@ -36,7 +36,7 @@ for (const [name, counts] of cover) counts.forEach((c, i) => { if (c < 2) bad(`$
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const range = x => { const r = x.range || (x.mode === 'hold' ? [15, 40] : [6, 12]); return `${r[0]}–${r[1]}${x.mode === 'hold' ? ' s' : ''}${x.sides ? ' per side' : ''}`; };
-const short = { counter: 'counter', chair: 'chair', dumbbell: 'dumbbell', band: 'band', bandDoor: 'band door anchor', ringsDoor: 'door rings', ringsFree: 'free rings', bar: 'bar' };
+const short = { counter: 'counter', chair: 'chair', dumbbell: 'dumbbell or kettlebell', band: 'band', bandDoor: 'band door anchor', ringsDoor: 'door rings', ringsFree: 'free rings', bar: 'bar', dipBars: 'dip bars' };
 const needs = x => (x.needs || []).map(n => short[n]).join(' + ') || '–';
 const srcs = x => (x.basis === 'convention' ? ['*convention*'] : []).concat(x.src.map(srcOf).map(([t, u]) => `[${t}](${u})`)).join('<br>');
 const n = b => all.filter(x => x.basis === b).length;

@@ -132,6 +132,21 @@ const RESULTS = [];
     eq(E.practice(w).map(q => [q.x.id, q.how]), [['db-row', 'light weight'], ['wall-pushup', '']]);
   });
 
+  const at = (has, over) => { const s = S({ setup: 'p', ...over }); s.setups.p = { name: 'P', has }; return s; };
+  test('free rings unlock the ring rows', () => {
+    const s = at(['ringsFree']), ids = E.usable(s, E.setupOf(s).has).map(x => x.id);
+    ok(ids.includes('ring-row-high') && ids.includes('ring-row-archer')); eq(E.EX[E.plan(s, T0).items[1].ex].ladder, 'ringRow');
+    eq(s.setups.p.has, ['ringsFree']);
+  });
+  test('dips take turns with push-ups, only where there are dip bars', () => {
+    const used = has => { const s = at(has), out = []; for (let d = 0; d < 6; d++) { const p = E.plan(s, T0 + d * 2 * 864e5); out.push(E.EX[p.items[0].ex].ladder); s.log.push({ id: 'd' + d, start: T0 + d * 1728e5, end: T0 + d * 1728e5 + 1e6, items: p.items.map(i => ({ ...i, sets: [i.target, i.target], status: 'done', effort: 1 })) }); } return out; };
+    ok(used(['dipBars']).includes('dip') && used(['dipBars']).includes('pushup')); ok(!used([]).includes('dip'));
+  });
+  test('every piece of equipment unlocks something', () => {
+    const count = has => { const s = at(has); return E.usable(s, E.setupOf(s).has).length; }, all = Object.keys(C.EQUIPMENT);
+    all.forEach(e => ok(count(e === 'bandDoor' ? ['band', e] : [e]) > count(e === 'bandDoor' ? ['band'] : []), e));
+  });
+
   /* review after a workout */
   const rev = (...log) => { const s = S(); s.log = log; return E.review(s, log[log.length - 1])[0]; };
   test('review: more reps next time', () => eq(rev(sess(0, item('pushup', [8, 8, 8], 8))).change, { dir: 1, label: '+1 rep' }));

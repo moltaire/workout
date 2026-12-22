@@ -45,7 +45,7 @@ const Engine = (() => {
     const x = EX[o.ex];
     if (!x) return;
     P.ladder[x.ladder].rung = x.rung;
-    P.ex[x.id] = { ...fresh(x), kg: P.ex[x.id] ? P.ex[x.id].kg : null, note: 'Level set by you.' };
+    P.ex[x.id] = { ...fresh(x), kg: P.ex[x.id] ? P.ex[x.id].kg : null, note: 'You picked this level.' };
   }
 
   function evaluate(P, item, at) {
@@ -57,7 +57,7 @@ const Engine = (() => {
     s.last = L.last = at;
     if (x.kg && item.kg) s.kg = item.kg;
     s.change = { dir: 0, label: 'Same' };
-    if (item.sets.length < 2) { s.note = 'One set is too little to go by.'; return; }
+    if (item.sets.length < 2) { s.note = 'Only one set, so nothing changes.'; return; }
 
     const [lo, hi] = x.range, t = item.target, step = stepOf(x);
     const min = Math.min(...item.sets);
@@ -69,14 +69,14 @@ const Engine = (() => {
     if (min >= hi && effort >= 1) {
       s.top++; s.low = 0; s.target = hi;
       if (s.top >= 2) harder(P, x, s, item);
-      else { s.change = { dir: 0, label: 'Nearly' }; moved(); s.note = 'Top of the range. Do it once more and it gets harder.'; }
+      else { s.change = { dir: 0, label: 'Nearly' }; moved(); s.note = 'Do that again and you’ll move up.'; }
       return;
     }
     s.top = 0;
     if (avg < lo) {
       s.low++; s.target = lo;
       if (s.low >= 2) easier(P, x, s, item);
-      else { moved(); s.note = 'Below the range. If it happens again, it gets easier.'; }
+      else { moved(); s.note = 'A bit low. If it happens again, we’ll make it easier.'; }
       return;
     }
     s.low = 0;
@@ -86,7 +86,7 @@ const Engine = (() => {
       moved();
     } else {
       s.target = Math.min(hi, Math.max(lo, t));
-      s.note = min >= t ? 'That took everything, so the target stays.' : 'Target not reached yet, so it stays.';
+      s.note = min >= t ? 'That was all you had, so the goal stays.' : 'Not there yet, so the goal stays.';
     }
   }
 
@@ -99,7 +99,7 @@ const Engine = (() => {
       return;
     }
     const n = EX[item.next];
-    if (!n) { s.note = 'Hardest version available. Slow down the lowering to make it harder.'; return; }
+    if (!n) { s.note = 'This is the hardest one you can do here. Lower more slowly for an extra challenge.'; return; }
     const L = P.ladder[x.ladder];
     if (n.rung > L.rung) L.rung = n.rung;
     P.ex[n.id] = { ...(P.ex[n.id] || fresh(n)), target: n.range[0], top: 0, low: 0, note: `Moved up from ${x.name.toLowerCase()}.` };
@@ -114,7 +114,7 @@ const Engine = (() => {
     }
     const L = P.ladder[x.ladder], p = x.load ? null : EX[item.prev];
     if (!p && x.load) s.change = { dir: -1, label: x.kg ? 'Lighter' : 'Less band' };
-    if (!p) { s.note = x.load && !x.kg ? 'Use a lighter band, or stretch it less.' : 'Still hard. Try swapping it for something easier.'; return; }
+    if (!p) { s.note = x.load && !x.kg ? 'Use a lighter band, or stretch it less.' : 'Still tough. Try swapping it for something easier.'; return; }
     if (L.rung === x.rung) L.rung = p.rung;
     P.ex[p.id] = { ...(P.ex[p.id] || fresh(p)), target: p.range[0], top: 0, low: 0, note: `Stepped down from ${x.name.toLowerCase()}.` };
     s.note = `Stepping down to ${p.name.toLowerCase()}.`;
@@ -122,7 +122,11 @@ const Engine = (() => {
   }
 
   /* ---------- choosing exercises ---------- */
-  const setupOf = (state, id) => state.setups[id || state.settings.setup] || Object.values(state.setups)[0];
+  // Freely hanging rings can do everything door rings can.
+  const setupOf = (state, id) => {
+    const s = state.setups[id || state.settings.setup] || Object.values(state.setups)[0];
+    return s.has.includes('ringsFree') && !s.has.includes('ringsDoor') ? { ...s, has: [...s.has, 'ringsDoor'] } : s;
+  };
   // Pain also rules out the harder versions on the same ladder.
   const hurts = (state, id) => state.paused.some(p => p === id || (EX[p] && EX[id] && !EX[p].load && EX[p].ladder === EX[id].ladder && EX[id].rung > EX[p].rung));
   const blocked = (state, id) => state.vetoes.includes(id) || hurts(state, id);
@@ -170,7 +174,7 @@ const Engine = (() => {
     const back = L.last && now - L.last >= BREAK_DAYS * DAY;
     return {
       ex: x.id, planned: sets, target: back ? x.range[0] : s.target,
-      note: back ? 'Easing back in after a break.' : s.note,
+      note: back ? 'Easing back in.' : s.note,
       kg: x.kg ? s.kg : null, kgStep: state.settings.kgStep,
       next: (same.find(y => y.rung > x.rung) || {}).id || null,
       prev: (same.filter(y => y.rung < x.rung).pop() || {}).id || null,

@@ -126,7 +126,7 @@ Each exercise records: id, name, slot, ladder and rung, equipment, muscles, reps
 | **Home** (first place) | What you tick during first-time setup |
 | **Travel** | Nothing |
 
-Setups are editable. Getting a pull-up bar later means ticking a box, which unlocks its ladder. The catalogue includes bar exercises from the start. Door-anchored rings and freely hanging rings are separate options, because a door only suits leaning exercises, not dips or pull-ups.
+Setups are editable. Getting a pull-up bar later means ticking a box, which unlocks its ladder. The catalogue includes bar exercises from the start. Door-anchored rings and freely hanging rings are separate options, because a door only suits leaning exercises. Free rings unlock everything door rings do. Dip bars unlock a dip ladder that takes turns with push-ups. A kettlebell counts as a dumbbell. Barbells, machines and small extras such as ab wheels are left out on purpose.
 
 **Progress is stored per ladder, not per setup.** Training push-ups while travelling still advances push-ups. Ladders you cannot train are frozen, not marked down; after 14 or more days they resume at the bottom of the rep range (section 3).
 
@@ -194,7 +194,9 @@ First-time setup starts with the colour scheme, then asks for the name and equip
 
 On iPhone and iPad, the app explains how to add it to the home screen: on the first screen before setup, as a tip on Today that can be hidden, and in Settings. The home screen app has its own storage, separate from Safari, so installing first avoids doing the setup twice. Inside the installed app and on other devices, none of this shows.
 
-On Today, the current place is one row with its equipment as pictograms. Tapping it opens a list of all places plus "Add a place", so any number of places fits. A new place is only created when saved, and is then selected.
+Today says "Ready to go": the place and length share one row, Start comes right after, and the exercises follow. Once you have trained, it shows a big checkmark and "Done for today" until the next day, with a quiet option to train again. Favourites were considered and left out: the app picks by level and balance, and a swap covers the rest.
+
+The place shows its equipment as pictograms. Tapping it opens a list of all places plus "Add a place", so any number of places fits. A new place is only created when saved, and is then selected.
 
 After a workout, each exercise shows an arrow for what changes next time (up, same or down), plus a comparison with the last time when sets and weight match. Level-ups are highlighted. Past workouts show the same.
 

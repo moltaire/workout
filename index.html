@@ -101,6 +101,10 @@ nav button[aria-current=page] { color: var(--main); font-weight: 600; }
   .pop .badge.up i, .level .arrow { animation: rise .5s cubic-bezier(.2, 1.6, .4, 1) backwards; animation-delay: calc(var(--n) * 90ms + 200ms); }
   .pop .badge.down i { animation: sink .5s ease-out backwards; animation-delay: calc(var(--n) * 90ms + 200ms); }
 }
+@media (prefers-reduced-motion: no-preference) { .tick { stroke-dasharray: 1; animation: draw .45s .35s ease-out backwards; } }
+.still *, .still { animation: none !important; }
+.done { min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 180px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
 @keyframes pop { from { opacity: 0; transform: translateY(12px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes sink { from { opacity: 0; transform: translateY(-14px); } }
@@ -149,17 +153,17 @@ a { color: var(--main); }
 <dialog id="sheet" aria-label="Options"></dialog>
 <dialog id="info" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=15"></script>
-<script src="engine.js?v=15"></script>
-<script src="themes.js?v=15"></script>
-<script src="pictos.js?v=15"></script>
-<script src="store.js?v=15"></script>
+<script src="catalog.js?v=17"></script>
+<script src="engine.js?v=17"></script>
+<script src="themes.js?v=17"></script>
+<script src="pictos.js?v=17"></script>
+<script src="store.js?v=17"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SLOT = { push: 'Push', pull: 'Pull', legs: 'Legs', core: 'Core' };
-const EFFORT = ['0', '1–2', '3+'];
+const EFFORT = { reps: ['0', '1–2', '3+'], hold: ['No', 'A bit', 'A lot'] };
 
 let state = Store.load(), tab = 'today', saved = null, value = null, valueAt = null, hold = null, saveFailed = false;
 const save = () => { saveFailed = !Store.save(state); };
@@ -171,7 +175,7 @@ const seg = (act, opts, cur) => `<div class="seg">${opts.map(([v, t]) => `<butto
 const check = (act, v, text, on, sub = '') => `<label><input type="checkbox" data-act="${act}" data-v="${esc(v)}" ${on ? 'checked' : ''}><span class="grow">${esc(text)}${sub ? `<br><span class="dim sm">${esc(sub)}</span>` : ''}</span></label>`;
 const SLOT_PICTO = { push: 'pushup', pull: 'pullup', legs: 'squat', core: 'front' };
 // The equipment of a place as small pictures; the names are there for screen readers.
-const kit = has => (has.length ? `<span class="kit" role="img" aria-label="${esc(has.map(h => CATALOG.EQUIPMENT[h]).join(', '))}">${has.slice(0, 5).map(h => picto(h, 20)).join('')}${has.length > 5 ? `<span class="sm">+${has.length - 5}</span>` : ''}</span>` : '<span class="kit dim sm">No equipment</span>');
+const kit = (has, max = 5) => (has.length ? `<span class="kit" role="img" aria-label="${esc(has.map(h => CATALOG.EQUIPMENT[h]).join(', '))}">${has.slice(0, max).map(h => picto(h, 20)).join('')}${has.length > max ? `<span class="sm">+${has.length - max}</span>` : ''}</span>` : '<span class="kit dim sm">No equipment</span>');
 let fresh = null;                   // a new place while it is being filled in: { id, name, has, use }
 const placeOf = id => (fresh && fresh.id === id ? fresh : state.setups[id]);
 const gearTiles = id => `<div class="tiles">${Object.entries(CATALOG.EQUIPMENT).map(([e, t]) => {
@@ -181,11 +185,12 @@ const gearTiles = id => `<div class="tiles">${Object.entries(CATALOG.EQUIPMENT).
 const themeList = () => `<div class="list">${Object.entries(THEMES).map(([id, t]) => `<label><input type="radio" name="theme" data-act="theme" data-v="${id}" ${id === state.settings.theme ? 'checked' : ''}><span class="grow">${t.name}</span><span class="swatch" aria-hidden="true">${[t.bg, (t.work || [t.main])[0], (t.rest || [t.card])[0]].map(c => `<i style="background:${c}"></i>`).join('')}</span></label>`).join('')}</div>`;
 const cues = x => `<ul class="cues">${x.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`;
 const amount = (x, n) => `${n}${x.mode === 'hold' ? ' s' : ''}${x.sides ? ' / side' : ''}`;
+const minutes = n => `${n} ${n === 1 ? 'minute' : 'minutes'}`;
 const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const day = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const info = id => `<button class="info" data-act="info" data-v="${esc(id)}" aria-label="What is ${esc((EX[id] || MOVES[id]).name)}?"></button>`;
 const video = x => `https://www.youtube.com/results?search_query=${encodeURIComponent(x.name + ' exercise how to')}`;
-const about = x => `<p style="margin-top:12px">${esc(HOW[x.id])}</p><p style="margin-top:10px"><a href="${video(x)}" target="_blank" rel="noopener">Find a video on YouTube</a></p>`;
+const about = x => `<p style="margin-top:12px">${esc(HOW[x.id])}</p><p style="margin-top:10px"><a href="${video(x)}" target="_blank" rel="noopener">Watch on YouTube</a></p>`;
 const srcLinks = x => x.src.map(s => (Array.isArray(s) ? s : CATALOG.SOURCES[s])).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('<br>');
 
 /* ---------- installing on iPhone and iPad ---------- */
@@ -196,13 +201,13 @@ const canInstall = () => isIOS() && !installed();
 const shareIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>';
 function sheetInstall() {
   const steps = [
-    ...(state.log.length ? ['Export a backup first, with the button below. The home screen app starts empty and can’t see what you saved here.'] : []),
-    `Tap Share ${shareIcon} in your browser. If you don’t see it, tap ••• first.`,
-    'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>. If there is a switch called Open as Web App, leave it on.',
-    `Open Workout from your home screen${state.log.length ? ', go through the setup, then import the backup in Settings' : state.ready ? ' and do the setup there' : ' and set it up there'}.`];
-  openSheet(`<h1>Add to your home screen</h1><p class="dim" style="margin-top:6px">It opens full screen and works offline. Your workouts are safer too: Safari may delete them if you don’t visit for a week.</p>
+    ...(state.log.length ? ['Export a backup first, using the button below. The home screen app starts empty.'] : []),
+    `Tap Share ${shareIcon} in your browser. Can’t see it? Tap ••• first.`,
+    'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>. Leave Open as Web App on, if you see it.',
+    `Open Workout from your home screen${state.log.length ? ', run through setup, then import your backup in Settings' : ' and set it up there'}.`];
+  openSheet(`<h1>Add to your home screen</h1><p class="dim" style="margin-top:6px">Full screen, works offline, and your data is safer. Safari may delete it if you don’t visit for a week.</p>
     <ol class="steps">${steps.map(t => `<li>${t}</li>`).join('')}</ol>
-    <p class="dim sm" style="margin-bottom:16px">Opened this from another app, such as a chat? Open ${esc((location.host + location.pathname).replace(/\/(index\.html)?$/, ''))} in Safari first.</p>
+    <p class="dim sm" style="margin-bottom:16px">Came here from another app? Open ${esc((location.host + location.pathname).replace(/\/(index\.html)?$/, ''))} in Safari first.</p>
     <div class="stack">${state.log.length ? btn('export', 'Export a backup') : ''}${btn('close', 'Got it', 'go')}</div>`);
 }
 
@@ -252,47 +257,69 @@ function draft() {
   return state.draft.plan;
 }
 
-let placesOpen = false;
-function placePicker() {
-  const cur = state.settings.setup, c = state.setups[cur];
-  return `<button class="place" data-act="places" aria-expanded="${placesOpen}"><b>${esc(c.name)}</b>${kit(c.has)}<span class="chev" aria-hidden="true"></span></button>
-    ${placesOpen ? `<div class="list places">${Object.entries(state.setups).map(([id, x]) => `<button data-act="setup" data-v="${esc(id)}" aria-pressed="${id === cur}"><span class="cut">${esc(x.name)}</span>${kit(x.has)}</button>`).join('')}<button data-act="addsetup" data-v="use" style="color:var(--main)">+ Add a place</button></div>` : ''}`;
+let picker = '';                     // which chooser is open on Today: '', 'place' or 'length'
+function choosers() {
+  const cur = state.settings.setup, c = state.setups[cur], len = state.settings.length;
+  const chev = '<span class="chev" aria-hidden="true"></span>';
+  return `<div class="row" style="gap:8px;margin-top:16px"><button class="place grow" data-act="picker" data-v="place" aria-expanded="${picker === 'place'}" aria-label="Place: ${esc(c.name)}"><b>${esc(c.name)}</b>${kit(c.has, 3)}${chev}</button>
+      <button class="place" style="width:auto;flex:none" data-act="picker" data-v="length" aria-expanded="${picker === 'length'}" aria-label="Length: ${len} minutes"><span>${len} min</span>${chev}</button></div>
+    ${picker === 'place' ? `<div class="list places">${Object.entries(state.setups).map(([id, x]) => `<button data-act="setup" data-v="${esc(id)}" aria-pressed="${id === cur}"><span class="cut">${esc(x.name)}</span>${kit(x.has)}</button>`).join('')}<button data-act="addsetup" data-v="use" style="color:var(--main)">+ Add a place</button></div>` : ''}
+    ${picker === 'length' ? `<p class="label" style="margin-top:12px">Minutes</p>${seg('length', Engine.LENGTHS.map(l => [l, l]), len)}` : ''}`;
+}
+
+// Things about your data that must be seen, trained or not.
+function dataNotes() {
+  const out = [], lastSave = state.lastBackup || (state.log[0] && state.log[0].end);
+  if (saveFailed) out.push('Couldn’t save your data. Export a backup in Settings.');
+  if (state.log.length >= 3 && now() - lastSave > 30 * 86400000) out.push('No backup in over a month. You can export one in Settings.');
+  return out;
+}
+const notes = list => list.map(w => `<p class="note bad" style="margin-top:12px;text-align:left">${esc(w)}</p>`).join('');
+
+let again = false;                   // "Train again" was tapped
+const doneToday = () => !again && state.log.length > 0 && Engine.daysSince(state, now()) <= 0;
+function viewDone() {
+  const today = state.log.filter(x => new Date(x.end).toDateString() === new Date(now()).toDateString()), list = today.length ? today : state.log.slice(-1);
+  const mins = list.reduce((n, x) => n + Math.max(1, Math.round((x.end - x.start) / 60000)), 0);
+  const ups = Engine.review(state, list[list.length - 1]).filter(r => r.change.dir > 0).length;
+  return `<div class="done"><div class="pop" style="--n:0"><svg width="148" height="148" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="66" fill="var(--main)"/><path class="tick" pathLength="1" d="M38 68l19 19 37-41" fill="none" stroke="var(--on)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h1 class="pop" style="--n:2;margin-top:24px;font-size:30px">Done for today</h1>
+    <p class="dim pop" style="--n:3;margin-top:6px">${minutes(mins)}${ups ? `, ${ups} going up` : ''}</p>
+    <p class="pop" style="--n:4;margin-top:20px">Enjoy your rest.</p>
+    ${notes(dataNotes())}</div>${btn('again', 'Train again', 'quiet')}`;
 }
 
 function viewToday() {
+  if (doneToday()) return viewDone();
   const p = draft(), d = Engine.daysSince(state, now()), s = state.settings;
-  const hello = d == null ? 'Your first session.' : d <= 0 ? 'You already trained today. Resting is fine, so is another round.' : d === 1 ? 'You trained yesterday. A rest day would do you good, but it’s up to you.' : d >= 14 ? `It’s been ${d} days. We start a little easier.` : `Last session ${d} days ago.`;
+  const hello = d == null ? 'Your first workout.' : d <= 0 ? 'Round two. Take it easy.' : d === 1 ? 'You trained yesterday. Rest day?' : d >= 14 ? `It’s been ${d} days, so we’ll ease back in.` : `Last workout ${d} days ago.`;
   const warn = [];
-  for (const m of p.missing) warn.push(`Nothing left for ${m} with this setup and your vetoes, so today goes without it.`);
-  if (p.stopgap) warn.push('Without equipment, pulling is only light floor work. A long band in your bag would change that.');
-  if (saveFailed) warn.push('Your browser refused to save. Export a backup in Settings.');
-  const lastSave = state.lastBackup || (state.log[0] && state.log[0].end);
-  if (state.log.length >= 3 && now() - lastSave > 30 * 86400000) warn.push('Your last backup is over a month old. You can export one in Settings.');
-  return `<h1>Today</h1><p class="dim" style="margin-top:4px">${hello}</p>
-    ${canInstall() && s.installTip ? `<div class="tip"><span class="grow sm">Works best from your home screen</span><button data-act="install">Show me</button><button data-act="noinstall" class="dim" aria-label="Hide this tip">✕</button></div>` : ''}
-    <p class="label">Where are you?</p>${placePicker()}
-    <p class="label">How long, in minutes?</p>${seg('length', Engine.LENGTHS.map(l => [l, l]), s.length)}
+  for (const m of p.missing) warn.push(`No ${m} exercises available today. Check your equipment and hidden exercises in Settings.`);
+  if (p.stopgap) warn.push('Pulling is hard to train without equipment. A long band helps.');
+  return `<h1>Ready to go</h1><p class="dim" style="margin-top:4px">${hello}</p>
+    ${canInstall() && s.installTip ? `<div class="tip"><span class="grow sm">Better on your home screen</span><button data-act="install">How?</button><button data-act="noinstall" class="dim" aria-label="Hide this tip">✕</button></div>` : ''}
+    ${notes(dataNotes())}${choosers()}
+    ${p.items.length ? `<div style="margin-top:12px">${btn('start', 'Start', 'go')}</div>` : ''}
     <h2>About ${Math.round(p.est / 60)} minutes</h2>
     <div class="list">
       ${p.items.map((i, k) => { const x = EX[i.ex]; return `<button data-act="planned" data-v="${k}">${picto(x.ladder)}<span class="grow">${esc(x.name)}<br><span class="dim sm">${esc(i.note || SLOT[x.slot])}</span></span><span class="num">${i.planned} × ${amount(x, i.target)}</span></button>`; }).join('')}
       ${p.fin ? `<div><span class="grow">Finisher<br><span class="dim sm">${p.moves.map(m => esc(MOVES[m].name)).join(', ')}</span></span><span class="num">${p.fin} min</span></div>` : ''}
     </div>
-    ${warn.map(w => `<p class="note bad" style="margin-top:12px">${esc(w)}</p>`).join('')}
-    <div style="margin-top:20px">${p.items.length ? btn('start', 'Start', 'go') : ''}</div>`;
+    ${notes(warn)}`;
 }
 
 function sheetPlanned(k) {
   const i = draft().items[k], x = EX[i.ex];
   openSheet(`<h1>${esc(x.name)}</h1><p class="dim">${i.planned} × ${amount(x, i.target)}</p>${about(x)}${cues(x)}
-    <p class="label">${x.basis === 'convention' ? 'Common coaching practice.' : 'Technique reference:'}</p><p class="sm">${srcLinks(x)}</p>
-    <div class="stack" style="margin-top:20px">${btn('swaplist', 'Swap for today', '', `data-v="${k}" data-from="plan"`)}${btn('veto', 'Never show again', 'warn', `data-v="${x.id}"`)}${btn('close', 'Close', 'quiet')}</div>`);
+    <p class="label">${x.basis === 'convention' ? 'Based on common coaching practice' : 'Sources'}</p><p class="sm">${srcLinks(x)}</p>
+    <div class="stack" style="margin-top:20px">${btn('swaplist', 'Swap for today', '', `data-v="${k}" data-from="plan"`)}${btn('veto', 'Don’t show again', 'warn', `data-v="${x.id}"`)}${btn('close', 'Close', 'quiet')}</div>`);
 }
 
 function sheetSwap(k, from) {
   const src = from === 'plan' ? draft() : state.active;
   const list = Engine.alternatives(state, src, k);
   openSheet(`<h1>Swap ${esc(EX[src.items[k].ex].name.toLowerCase())}</h1><p class="dim" style="margin:4px 0 16px">Just for today.</p>
-    ${list.length ? `<div class="list">${list.map(({ x, tag }) => `<div class="duo"><button data-act="swap" data-v="${x.id}" data-k="${k}" data-from="${from}"><span class="grow">${esc(x.name)}</span><span class="num sm">${tag}</span></button>${info(x.id)}</div>`).join('')}</div>` : '<p>Nothing else fits this setup.</p>'}
+    ${list.length ? `<div class="list">${list.map(({ x, tag }) => `<div class="duo"><button data-act="swap" data-v="${x.id}" data-k="${k}" data-from="${from}"><span class="grow">${esc(x.name)}</span><span class="num sm">${tag}</span></button>${info(x.id)}</div>`).join('')}</div>` : '<p>Nothing else to swap to here.</p>'}
     <div style="margin-top:16px">${btn('close', 'Keep it', 'quiet')}</div>`);
 }
 
@@ -321,8 +348,8 @@ function nextId(w) {
 
 const practiceList = w => `<div class="list" style="margin-top:16px">${Engine.practice(w).map(({ x, n, how }) => `<div class="duo"><div>${picto(x.ladder)}<span class="grow">${esc(x.name)}<br><span class="dim sm">${n} ${x.mode === 'hold' ? 'seconds' : 'reps'}${x.sides ? ' per side' : ''}${how ? `, ${how}` : ''}</span></span></div>${info(x.id)}</div>`).join('')}</div>`;
 
-const effortAsk = w => Engine.askEffort(w).map(k => `<div style="margin-top:20px"><p>${esc(EX[w.items[k].ex].name)}: how many more could you have done?</p>
-  <div class="trio">${EFFORT.map((t, e) => btn('effort', t, '', `data-k="${k}" data-v="${e}" aria-pressed="false"`)).join('')}</div></div>`).join('');
+const effortAsk = w => Engine.askEffort(w).map(k => `<div style="margin-top:20px"><p>${esc(EX[w.items[k].ex].name)}: ${EX[w.items[k].ex].mode === 'hold' ? 'could you have held longer?' : 'how many more could you have done?'}</p>
+  <div class="trio">${EFFORT[EX[w.items[k].ex].mode === 'hold' ? 'hold' : 'reps'].map((t, e) => btn('effort', t, '', `data-k="${k}" data-v="${e}" aria-pressed="false"`)).join('')}</div></div>`).join('');
 
 function viewPlay() {
   const w = state.active, s = Engine.step(w), pct = Math.round(w.i / (w.steps.length - 1) * 100);
@@ -347,15 +374,15 @@ function viewPlay() {
   } else if (s.t === 'set') {
     const i = w.items[s.item], x = EX[i.ex], isHold = x.mode === 'hold', going = hold && !hold.ready;
     mid = `<p class="dim">Set ${i.sets.length + 1} of ${i.planned}</p><div class="titled"><h1>${esc(x.name)}</h1>${info(x.id)}</div>
-      <p class="dim sm" style="margin-top:10px">${going ? 'Time so far' : 'Your goal'}</p><div class="row"><div class="grow"><span class="big" id="clock">${going ? 0 : i.target}</span> <span class="unit">${isHold ? (x.sides ? 'sec' : 'seconds') : 'reps'}${x.sides ? (hold ? `, side ${hold.side}` : ' per side') : ''}</span></div>${picto(x.ladder, 72)}</div>${cues(x)}
-      ${x.needs.length ? `<button data-act="spot" data-v="${x.id}" class="note" style="margin-top:16px;text-align:left">${state.spots[x.id] ? `Your setup: ${esc(state.spots[x.id])}` : 'Add a note on your setup'}</button>` : ''}`;
+      <p class="dim sm" style="margin-top:10px">${going ? 'Time' : 'Goal'}</p><div class="row"><div class="grow"><span class="big" id="clock">${going ? 0 : i.target}</span> <span class="unit">${isHold ? (x.sides ? 'sec' : 'seconds') : 'reps'}${x.sides ? (hold ? `, side ${hold.side}` : ' per side') : ''}</span></div>${picto(x.ladder, 72)}</div>${cues(x)}
+      ${x.needs.length ? `<button data-act="spot" data-v="${x.id}" class="note" style="margin-top:16px;text-align:left">${state.spots[x.id] ? `Your note: ${esc(state.spots[x.id])}` : 'Add a note'}</button>` : ''}`;
     foot = `${x.kg ? `<div class="step thin"><button data-act="kg" data-v="-1" aria-label="Less weight">−</button><b>${i.kg ? `${i.kg} kg` : 'Set your weight'}</b><button data-act="kg" data-v="1" aria-label="More weight">+</button></div>` : ''}
-      ${isHold ? btn('hold', going ? 'Stop' : hold ? 'Start side 2' : 'Start the clock', '', 'style="margin-bottom:10px"') : ''}
+      ${isHold ? btn('hold', going ? 'Stop' : hold ? 'Start side 2' : 'Start timer', '', 'style="margin-bottom:10px"') : ''}
       <div class="step"><button data-act="val" data-v="-1" aria-label="I did less">−</button><b id="val"><span class="did">I did</span> ${value} ${isHold ? 's' : value === 1 ? 'rep' : 'reps'}</b><button data-act="val" data-v="1" aria-label="I did more">+</button></div>
       ${btn('done', 'Done', 'go')}
-      <button class="btn quiet" data-act="menu">Skip, swap or pain</button>`;
+      <button class="btn quiet" data-act="menu">Can’t do this one?</button>`;
   } else {
-    mid = `<h1>That’s it. Well done.</h1>${effortAsk(w)}`;
+    mid = `<h1>Nice work!</h1>${effortAsk(w)}`;
     foot = btn('finish', 'Save workout', 'go');
   }
   return `<div class="play">${head}<div class="mid">${mid}</div>${foot}</div>`;
@@ -365,9 +392,9 @@ function sheetMenu() {
   const w = state.active, k = Engine.step(w).item, x = EX[w.items[k].ex];
   openSheet(`<h1>${esc(x.name)}</h1><div class="stack" style="margin-top:16px">
     ${btn('swaplist', 'Swap for something else', '', `data-v="${k}" data-from="play"`)}
-    ${btn('skip', 'Skip it today')}
+    ${btn('skip', 'Skip today')}
     ${btn('pain', 'It hurts', 'warn')}
-    ${btn('close', 'Carry on', 'quiet')}</div>`);
+    ${btn('close', 'Back', 'quiet')}</div>`);
 }
 
 const ARROW = { '1': '↑', '0': '=', '-1': '↓' }, DIRS = { '1': 'up', '0': 'same', '-1': 'down' };
@@ -378,9 +405,9 @@ const reviewRow = (r, n) => `<div class="pop" style="--n:${n}"><span class="grow
 function viewSaved() {
   const s = saved, all = Engine.review(state, s), ups = all.filter(r => r.change.dir > 0).length, levels = all.filter(r => r.change.dir > 0 && r.change.to);
   const title = levels.length ? 'Level up!' : ups ? `${ups} of ${all.length} going up` : 'Saved';
-  const text = ups ? 'Here’s what changes next time.' : 'Nothing goes up this time. That’s normal, and the session still counts.';
-  return `<h1 class="pop" style="--n:0">${title}</h1><p class="dim" style="margin-top:4px">${Math.max(1, Math.round((s.end - s.start) / 60000))} minutes. ${text}</p>
-    ${levels.map((r, i) => `<div class="level pop" style="--n:${i + 1}"><span class="arrow" aria-hidden="true">↑</span><span class="grow"><span class="sm">${esc(r.x.name)}, done. Next up:</span><br><b>${esc(EX[r.change.to].name)}</b></span>${info(r.change.to)}</div>`).join('')}
+  const text = ups ? 'Here’s what’s next.' : 'No changes this time. It still counts.';
+  return `<h1 class="pop" style="--n:0">${title}</h1><p class="dim" style="margin-top:4px">${minutes(Math.max(1, Math.round((s.end - s.start) / 60000)))}. ${text}</p>
+    ${levels.map((r, i) => `<div class="level pop" style="--n:${i + 1}"><span class="arrow" aria-hidden="true">↑</span><span class="grow"><span class="sm">${esc(r.x.name)} is done. Next up:</span><br><b>${esc(EX[r.change.to].name)}</b></span>${info(r.change.to)}</div>`).join('')}
     ${all.length ? `<div class="list" style="margin-top:20px">${all.map((r, i) => reviewRow(r, i + levels.length + 1)).join('')}</div>` : ''}
     <div style="margin-top:20px">${btn('home', 'OK', 'go')}</div>`;
 }
@@ -388,26 +415,27 @@ function viewSaved() {
 /* ---------- progress ---------- */
 function viewProgress() {
   const P = Engine.progress(state), wk = Engine.weekSets(state, now()), has = Engine.setupOf(state).has;
-  const ladders = Object.entries(CATALOG.LADDERS).filter(([, l]) => !l.load && !l.stopgap);
+  const can = id => Engine.rungs(id).some(x => x.needs.every(n => has.includes(n)));
+  const ladders = Object.entries(CATALOG.LADDERS).filter(([id, l]) => !l.load && !l.stopgap && (can(id) || P.ladder[id].last));
   const loads = Object.values(EX).filter(x => x.load && P.ex[x.id] && P.ex[x.id].last);
   return `<h1>Progress</h1>
     <h2>Sets in the last 7 days</h2>
     <div class="list">${Object.keys(SLOT).map(k => `<div>${picto(SLOT_PICTO[k], 30)}<span class="grow">${SLOT[k]}</span><span class="num">${wk[k]}</span></div>`).join('')}</div>
-    <p class="dim sm" style="margin-top:8px">At least 4 a week per area keeps you moving forward. About 10 is better for muscle growth.</p>
-    ${!has.includes('bar') && !has.includes('bandDoor') ? '<p class="note" style="margin-top:12px">Your rows cover pulling towards you. Pulling from overhead needs a bar, or a band anchored above you.</p>' : ''}
-    <h2>Your levels</h2><p class="dim sm">The exercise you’re on in each group. You move to the next step as you get stronger. Tap one to change it.</p>
-    ${Object.keys(SLOT).map(slot => `<p class="label">${SLOT[slot]}</p><div class="list">${ladders.filter(([, l]) => l.slot === slot).map(([id, l]) => {
-      const r = Engine.rungs(id), cur = P.ladder[id].rung, lacks = !r.some(x => x.needs.every(n => has.includes(n)));
-      return `<button data-act="level" data-v="${id}">${picto(id)}<span class="grow">${esc(r[cur].name)}<br><span class="dim sm">${esc(l.name)}, step ${cur + 1} of ${r.length}. ${lacks ? 'Not possible with your current equipment.' : r[cur + 1] ? `Next: ${esc(r[cur + 1].name.toLowerCase())}` : 'Top step'}</span><span class="track" aria-hidden="true">${r.map((_, i) => `<i class="${i <= cur ? 'on' : ''}"></i>`).join('')}</span></span></button>`;
+    <p class="dim sm" style="margin-top:8px">Aim for at least 4 each. Around 10 is better for building muscle.</p>
+    ${!has.includes('bar') && !has.includes('bandDoor') ? '<p class="note" style="margin-top:12px">To train pulling from overhead, you’d need a bar or a band anchored above you.</p>' : ''}
+    <h2>Your levels</h2><p class="dim sm">You move up as you get stronger. Tap to change a level.</p>
+    ${Object.keys(SLOT).filter(slot => ladders.some(([, l]) => l.slot === slot)).map(slot => `<p class="label">${SLOT[slot]}</p><div class="list">${ladders.filter(([, l]) => l.slot === slot).map(([id, l]) => {
+      const r = Engine.rungs(id), cur = P.ladder[id].rung, lacks = !can(id);
+      return `<button data-act="level" data-v="${id}">${picto(id)}<span class="grow">${esc(r[cur].name)}<br><span class="dim sm">${esc(l.name)}, step ${cur + 1} of ${r.length}. ${lacks ? 'Needs other equipment' : r[cur + 1] ? `Next: ${esc(r[cur + 1].name.toLowerCase())}` : 'Top step'}</span><span class="track" aria-hidden="true">${r.map((_, i) => `<i class="${i <= cur ? 'on' : ''}"></i>`).join('')}</span></span></button>`;
     }).join('')}</div>`).join('')}
     ${loads.length ? `<h2>With resistance</h2><div class="list">${loads.map(x => `<div><span class="grow">${esc(x.name)}</span><span class="num">${P.ex[x.id].kg ? `${P.ex[x.id].kg} kg, ` : ''}${amount(x, P.ex[x.id].target)}</span></div>`).join('')}</div>` : ''}
     <h2>Workouts</h2>
-    ${state.log.length ? `<div class="list">${state.log.slice().reverse().slice(0, 30).map(s => `<button data-act="session" data-v="${esc(s.id)}"><span class="grow">${day(s.end)}</span><span class="num">${s.items.reduce((n, i) => n + i.sets.length, 0)} sets, ${Math.max(1, Math.round((s.end - s.start) / 60000))} min</span></button>`).join('')}</div>` : '<p class="dim">Nothing yet. Your workouts will show up here.</p>'}`;
+    ${state.log.length ? `<div class="list">${state.log.slice().reverse().slice(0, 30).map(s => `<button data-act="session" data-v="${esc(s.id)}"><span class="grow">${day(s.end)}</span><span class="num">${s.items.reduce((n, i) => n + i.sets.length, 0)} sets, ${Math.max(1, Math.round((s.end - s.start) / 60000))} min</span></button>`).join('')}</div>` : '<p class="dim">No workouts yet.</p>'}`;
 }
 
 function sheetLevel(l) {
   const cur = Engine.progress(state).ladder[l].rung;
-  openSheet(`<h1>${esc(CATALOG.LADDERS[l].name)}</h1><p class="dim" style="margin:4px 0 16px">Pick the one you can do about 8 clean reps of, or hold for about 20 seconds.</p>
+  openSheet(`<h1>${esc(CATALOG.LADDERS[l].name)}</h1><p class="dim" style="margin:4px 0 16px">Pick the hardest one you can do 8 times with good form, or hold for 20 seconds.</p>
     <div class="list">${Engine.rungs(l).map((x, i) => `<div class="duo"><button data-act="setlevel" data-v="${x.id}"><span class="grow">${esc(x.name)}</span><span class="num sm">${i === cur ? 'now' : ''}</span></button>${info(x.id)}</div>`).join('')}</div>
     <div style="margin-top:16px">${btn('close', 'Close', 'quiet')}</div>`);
 }
@@ -425,23 +453,23 @@ function viewSettings() {
   const s = state.settings, nm = id => esc((EX[id] || MOVES[id] || { name: id }).name);
   const back = (ids, act) => ids.map(id => `<div><span class="grow">${nm(id)}</span><button data-act="${act}" data-v="${esc(id)}" style="color:var(--main)">Bring back</button></div>`).join('');
   return `<h1>Settings</h1>
-    <h2>Colours</h2>${themeList()}
+    <h2>Theme</h2>${themeList()}
     <h2>Workout</h2><div class="list">
-      ${check('toggle', 'finisher', 'Finisher', s.finisher, 'A short circuit at the end, from 20 minutes up')}
-      ${check('toggle', 'jumps', 'Jumping exercises', s.jumps, 'Turn off for thin walls or sore knees')}
+      ${check('toggle', 'finisher', 'Finisher', s.finisher, 'A short, fast circuit at the end. Not in 15-minute workouts.')}
+      ${check('toggle', 'jumps', 'Jumping exercises', s.jumps, 'Turn off if you have neighbours below or sore knees')}
       ${check('toggle', 'sound', 'Sounds', s.sound)}</div>
-    <p class="label">Dumbbell step, in kg</p>${seg('kgstep', [0.5, 1, 2, 2.5, 5].map(x => [x, x]), s.kgStep)}
-    <h2>Equipment</h2><div class="list">${Object.entries(state.setups).map(([id, x]) => `<button data-act="editsetup" data-v="${esc(id)}"><span class="grow">${esc(x.name)}<br><span class="dim sm">${x.has.map(h => esc(CATALOG.EQUIPMENT[h])).join(', ') || 'Nothing'}</span></span></button>`).join('')}<button data-act="addsetup" style="color:var(--main)">Add a place</button></div>
-    ${state.paused.length ? `<h2>Paused because of pain</h2><div class="list">${back(state.paused, 'unpause')}</div><p class="dim sm" style="margin-top:8px">If something keeps hurting, have it looked at.</p>` : ''}
-    ${state.vetoes.length ? `<h2>Never show</h2><div class="list">${back(state.vetoes, 'unveto')}</div>` : ''}
+    <p class="label">Weight steps (kg)</p>${seg('kgstep', [0.5, 1, 2, 2.5, 4, 5].map(x => [x, x]), s.kgStep)}
+    <h2>Equipment</h2><div class="list">${Object.entries(state.setups).map(([id, x]) => `<button data-act="editsetup" data-v="${esc(id)}"><span class="grow">${esc(x.name)}<br><span class="dim sm">${x.has.map(h => esc(CATALOG.EQUIPMENT[h])).join(', ') || 'No equipment'}</span></span></button>`).join('')}<button data-act="addsetup" style="color:var(--main)">Add a place</button></div>
+    ${state.paused.length ? `<h2>Paused (pain)</h2><div class="list">${back(state.paused, 'unpause')}</div><p class="dim sm" style="margin-top:8px">If it keeps hurting, get it checked.</p>` : ''}
+    ${state.vetoes.length ? `<h2>Hidden exercises</h2><div class="list">${back(state.vetoes, 'unveto')}</div>` : ''}
     ${canInstall() ? `<h2>App</h2>${btn('install', 'Add to your home screen')}` : ''}
-    <h2>Your data</h2><p class="dim sm" style="margin-bottom:10px">Everything stays on this device. ${state.lastBackup ? `Last backup: ${day(state.lastBackup)}.` : 'No backup yet.'}</p>
+    <h2>Your data</h2><p class="dim sm" style="margin-bottom:10px">Your data stays on this device. ${state.lastBackup ? `Last backup: ${day(state.lastBackup)}.` : 'No backup yet.'}</p>
     <div class="stack">${btn('export', 'Export a backup')}${btn('import', 'Import a backup')}${btn('reset', 'Delete everything', 'quiet warn')}</div>`;
 }
 
 function sheetSetup(id) {
   const x = placeOf(id), isNew = x === fresh;
-  openSheet(`<h1>${isNew ? 'New place' : 'Equipment'}</h1><label class="label" for="sname" style="display:block">Name</label><input type="text" id="sname" maxlength="30" data-v="${esc(id)}" value="${esc(x.name)}" placeholder="For example: Office">
+  openSheet(`<h1>${isNew ? 'New place' : 'Equipment'}</h1><label class="label" for="sname" style="display:block">Name</label><input type="text" id="sname" maxlength="30" data-v="${esc(id)}" value="${esc(x.name)}" placeholder="e.g. Office">
     <div style="margin:16px 0">${gearTiles(id)}</div>
     ${isNew ? btn('saveplace', 'Save place', 'go') + btn('close', 'Cancel', 'quiet') : btn('close', 'Done', 'go')}${!isNew && Object.keys(state.setups).length > 1 ? btn('delsetup', 'Remove this place', 'quiet warn', `data-v="${esc(id)}"`) : ''}`);
 }
@@ -449,35 +477,33 @@ function sheetSetup(id) {
 /* ---------- first run ---------- */
 const picks = {};
 let card = 0;                       // 0 is the welcome card, 1 colours, 2 your first place, then one card per movement
-const CHECK = ['pushup', 'ringRow', 'pullup', 'squat', 'hinge', 'front', 'side'];
+const CHECK = ['pushup', 'dip', 'ringRow', 'pullup', 'squat', 'hinge', 'front', 'side'];
 const possible = l => { const has = Engine.setupOf(state).has; return Engine.rungs(l).filter(x => x.needs.every(n => has.includes(n))); };
 const checks = () => CHECK.filter(l => possible(l).length);
 function picked(l) {
   const list = possible(l), i = list.findIndex(x => x.id === picks[l]);
   return i >= 0 ? i : Math.max(0, list.filter(x => x.rung <= Engine.startRung(l)).length - 1);
 }
-const question = x => (x.mode === 'hold' ? 'Can you hold this for about 20 seconds?' : `Can you do about 8 clean ones${x.sides && x.slot !== 'core' ? ' on each side' : ''}?`);
+const question = x => (x.mode === 'hold' ? 'Pick the hardest one you can hold for 20 seconds.' : `Pick the hardest one you can do 8 times${x.sides && x.slot !== 'core' ? ' per side' : ''} with good form.`);
 
 function viewWelcome() {
   if (!card) return `<div class="wiz"><div class="mid">
       <div class="row" aria-hidden="true" style="gap:16px;margin-bottom:28px;color:var(--main)">${Object.values(SLOT_PICTO).map(p => picto(p, 60)).join('')}</div>
-      <h1>Let’s set you up</h1>
-      <p style="margin-top:12px">First your colours and your equipment. Then a few movements: slide to the hardest version you can do with clean form.</p>
-      <p class="dim" style="margin-top:12px">If unsure, go easier. The app adjusts after every workout, and you can change everything later.</p></div>
-      <p class="note" style="margin-bottom:16px">This is a training plan, not medical advice. Stop if something hurts.</p>
-      ${canInstall() ? `<p style="margin-bottom:10px">On iPhone and iPad, add the app to your home screen <b>before</b> you set it up. It keeps its own data there.</p>${btn('install', 'Show me how', 'go')}${btn('card', 'Continue in the browser', 'quiet', 'data-v="1"')}` : btn('card', 'Let’s go', 'go', 'data-v="1"')}</div>`;
+      <h1>Let’s get you set up</h1></div>
+      <p class="note" style="margin-bottom:16px">This isn’t medical advice. If something hurts, stop.</p>
+      ${canInstall() ? `<p style="margin-bottom:10px">Add the app to your home screen <b>first</b>. Setup done here won’t carry over.</p>${btn('install', 'Show me how', 'go')}${btn('card', 'Continue in the browser', 'quiet', 'data-v="1"')}` : btn('card', 'Start', 'go', 'data-v="1"')}</div>`;
   const all = checks(), l = all[card - 3], place = state.settings.setup;
   const track = `<div class="track" role="img" aria-label="Card ${card} of ${all.length + 2}">${[0, 0, ...all].map((_, n) => `<i class="${n < card ? 'on' : ''}"></i>`).join('')}</div>`;
   const back = `<button class="btn" data-act="card" data-v="${card - 1}" style="width:auto;flex:none;padding:13px 22px">Back</button>`;
-  if (card === 1) return `<div class="wiz">${track}<div class="mid"><h1>Pick your colours</h1>
-      <p class="dim sm" style="margin:6px 0 16px">Tap one to try it. During a workout, the screen has one colour for work and one for rest. Only Olive stays calm.</p>
+  if (card === 1) return `<div class="wiz">${track}<div class="mid"><h1>Pick a theme</h1>
+      <p class="dim sm" style="margin:6px 0 16px">Tap to try one. You can switch anytime.</p>
       ${themeList()}</div>
       <div class="row">${back}${btn('card', 'Next', 'go', 'data-v="2"')}</div></div>`;
-  if (!l) return `<div class="wiz">${track}<div class="mid"><h1>What do you have?</h1>
-      <p class="dim sm" style="margin-top:6px">Tap all the equipment where you usually train. None is fine too.</p>
-      <label class="label" for="sname" style="display:block;margin-top:16px">Name of this place</label><input type="text" id="sname" maxlength="30" data-v="${esc(place)}" value="${esc(state.setups[place].name)}">
+  if (!l) return `<div class="wiz">${track}<div class="mid"><h1>Got any equipment?</h1>
+      <p class="dim sm" style="margin-top:6px">Pick everything you can use. Nothing is fine too.</p>
+      <label class="label" for="sname" style="display:block;margin-top:16px">Name this place</label><input type="text" id="sname" maxlength="30" data-v="${esc(place)}" value="${esc(state.setups[place].name)}">
       <div style="margin-top:12px">${gearTiles(place)}</div>
-      <p class="dim sm" style="margin-top:12px">A place called Travel, with no equipment, is ready too. You can add more in Settings.</p></div>
+      <p class="dim sm" style="margin-top:12px">Train in other places too? Add them later.</p></div>
       <div class="row">${back}${btn('card', 'Next', 'go', 'data-v="3"')}</div></div>`;
   const list = possible(l), i = picked(l), x = list[i], last = card === all.length + 2;
   return `<div class="wiz">${track}
@@ -485,13 +511,13 @@ function viewWelcome() {
       <div class="row" style="gap:14px"><div class="disc">${picto(l, 64)}</div><div class="grow"><p class="dim sm">${SLOT[x.slot]}: ${esc(CATALOG.LADDERS[l].name.toLowerCase())}</p>
       <h1 id="wname" class="wname">${esc(x.name)}</h1></div></div>
       <p id="whow" class="how">${esc(HOW[x.id])}</p>
-      <p><a id="wvid" href="${video(x)}" target="_blank" rel="noopener">Find a video on YouTube</a></p>
+      <p><a id="wvid" href="${video(x)}" target="_blank" rel="noopener">Watch on YouTube</a></p>
       <div class="row" style="margin-top:20px;gap:8px"><button class="nudge" data-act="nudge" data-v="-1" aria-label="Easier">−</button>
         <input type="range" id="slide" data-l="${l}" min="0" max="${list.length - 1}" step="1" value="${i}" aria-label="Difficulty" aria-valuetext="${esc(x.name)}" style="--p:${fill(i, list)}">
         <button class="nudge" data-act="nudge" data-v="1" aria-label="Harder">+</button></div>
       <div class="row dim sm" style="justify-content:space-between;padding:0 56px"><span>Easier</span><span>Harder</span></div>
-    </div><p id="wask" style="margin-top:20px;text-align:center">${question(x)}</p></div>
-    <div class="row">${back}${last ? btn('ready', 'Show my first workout', 'go') : btn('card', 'Next', 'go', `data-v="${card + 1}"`)}</div></div>`;
+    </div><p id="wask" style="margin-top:20px;text-align:center">${question(x)}</p>${card === 3 ? '<p class="dim sm" style="margin-top:6px;text-align:center">Not sure? Go easier. It adjusts as you train.</p>' : ''}</div>
+    <div class="row">${back}${last ? btn('ready', 'Finish', 'go') : btn('card', 'Next', 'go', `data-v="${card + 1}"`)}</div></div>`;
 }
 const fill = (i, list) => `${list.length > 1 ? i / (list.length - 1) * 100 : 100}%`;
 
@@ -522,9 +548,10 @@ function render() {
   else {
     const V = { today: viewToday, progress: viewProgress, settings: viewSettings };
     html = `<div class="page">${V[tab]()}</div><nav><div>${[['today', 'Today'], ['progress', 'Progress'], ['settings', 'Settings']].map(([t, n]) => `<button data-act="tab" data-v="${t}" ${t === tab ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div></nav>`;
-    where = tab;
+    where = tab === 'today' && doneToday() ? 'done' : tab;
   }
   const f = document.activeElement, key = f && app.contains(f) && f.dataset.act ? [f.dataset.act, f.dataset.v, f.dataset.k] : null;
+  app.classList.toggle('still', where === shown);          // animate on arrival only
   app.innerHTML = html;
   if (where !== shown) { scrollTo(0, 0); shown = where; }
   if (key) { const b = [...app.querySelectorAll('[data-act]')].find(b => b.dataset.act === key[0] && b.dataset.v === key[1] && b.dataset.k === key[2]); if (b) b.focus({ preventScroll: true }); }
@@ -544,16 +571,17 @@ function endHold() {
 }
 
 const ACT = {
-  tab: d => { tab = d.v; placesOpen = false; },
+  tab: d => { tab = d.v; picker = ''; },
   close: closeSheet,
   install: sheetInstall,
   noinstall: () => { state.settings.installTip = false; },
   info: d => openInfo(d.v),
   closeinfo: () => infoBox.close(),
   home: () => { saved = null; tab = 'today'; },
-  places: () => { placesOpen = !placesOpen; },
-  setup: d => { state.settings.setup = d.v; placesOpen = false; },
-  length: d => { state.settings.length = +d.v; },
+  picker: d => { picker = picker === d.v ? '' : d.v; },
+  again: () => { again = true; },
+  setup: d => { state.settings.setup = d.v; picker = ''; },
+  length: d => { state.settings.length = +d.v; picker = ''; },
   theme: d => { state.settings.theme = d.v; },
   kgstep: d => { state.settings.kgStep = +d.v; },
   toggle: (d, el) => { state.settings[d.v] = el.checked; },
@@ -569,7 +597,7 @@ const ACT = {
   unveto: d => { state.vetoes = drop1(state.vetoes, d.v); },
   unpause: d => { state.paused = drop1(state.paused, d.v); },
 
-  start: () => { wakeAudio(); state.active = Engine.start(draft(), now(), `${now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`); valueAt = null; saved = null; keepAwake(); },
+  start: () => { wakeAudio(); state.active = Engine.start(draft(), now(), `${now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`); valueAt = null; saved = null; again = false; keepAwake(); },
   next: () => { Engine.advance(state.active, now()); },
   pause: () => { const w = state.active; w.timer.left == null ? Engine.pause(w, now()) : Engine.resume(w, now()); },
   val: d => { const w = state.active, x = EX[w.items[Engine.step(w).item].ex]; value = Math.max(0, value + d.v * (x.mode === 'hold' ? 5 : 1)); },
@@ -579,19 +607,19 @@ const ACT = {
   done: () => { if (hold && !hold.ready) endHold(); Engine.logSet(state.active, value, now()); },
   effort: d => { state.active.items[+d.k].effort = +d.v; },
   menu: sheetMenu,
-  spot: d => openSheet(`<h1>Your setup</h1><p class="dim" style="margin:4px 0 16px">So you can repeat it next time. For example: feet at the second floor mark.</p>
-    <input type="text" id="spot" maxlength="80" aria-label="Your setup for ${esc(EX[d.v].name)}" data-v="${d.v}" value="${esc(state.spots[d.v] || '')}"><div style="margin-top:16px">${btn('close', 'Done', 'go')}</div>`),
+  spot: d => openSheet(`<h1>Your note</h1><p class="dim" style="margin:4px 0 16px">Anything to remember for next time, like where your feet go.</p>
+    <input type="text" id="spot" maxlength="80" aria-label="Your note for ${esc(EX[d.v].name)}" data-v="${d.v}" value="${esc(state.spots[d.v] || '')}"><div style="margin-top:16px">${btn('close', 'Done', 'go')}</div>`),
   skip: () => { const w = state.active; Engine.drop(w, Engine.step(w).item, 'skipped', now()); closeSheet(); },
   pain: () => {
     const w = state.active, k = Engine.step(w).item, x = EX[w.items[k].ex];
     state.paused = add1(state.paused, x.id);
-    openSheet(`<h1>Stop there</h1><p class="dim" style="margin:8px 0 20px">${esc(x.name)} and any harder versions are paused until you bring it back in Settings. If the pain is sharp or doesn’t fade, end the workout and get it checked.</p>
-      <div class="stack">${btn('swaplist', 'Try something else', '', `data-v="${k}" data-from="play"`)}${btn('painskip', 'Move on without it', '', `data-v="${k}"`)}${btn('leave', 'End the workout', 'quiet')}</div>`);
+    openSheet(`<h1>Okay, stop there</h1><p class="dim" style="margin:8px 0 20px">${esc(x.name)} and harder versions are now paused. You can bring them back in Settings. If the pain is sharp or doesn’t go away, end the workout and get it checked.</p>
+      <div class="stack">${btn('swaplist', 'Try something else', '', `data-v="${k}" data-from="play"`)}${btn('painskip', 'Skip it', '', `data-v="${k}"`)}${btn('leave', 'End the workout', 'quiet')}</div>`);
   },
   painskip: d => { Engine.drop(state.active, +d.v, 'pain', now()); closeSheet(); },
   leave: () => {
     const any = state.active.items.some(i => i.sets.length);
-    openSheet(`<h1>End this workout?</h1><p class="dim" style="margin:8px 0 20px">${any ? 'The sets you finished can be saved.' : 'Nothing has been logged yet.'}</p><div class="stack">${any ? btn('finish', 'Save and end') : ''}${btn('discard', 'Discard it', 'warn')}${btn('close', 'Keep going', 'quiet')}</div>`);
+    openSheet(`<h1>End this workout?</h1><p class="dim" style="margin:8px 0 20px">${any ? 'You can save the sets you’ve done.' : 'You haven’t done any sets yet.'}</p><div class="stack">${any ? btn('finish', 'Save and end') : ''}${btn('discard', 'Don’t save', 'warn')}${btn('close', 'Keep going', 'quiet')}</div>`);
   },
   finish: () => {
     const w = state.active;
@@ -605,7 +633,7 @@ const ACT = {
   level: d => sheetLevel(d.v),
   setlevel: d => { state.overrides.push({ at: now(), ex: d.v }); closeSheet(); },
   session: d => sheetSession(d.v),
-  delsession: d => ask('Delete this workout?', 'Your levels will be worked out again without it.', 'delsession2', 'Delete it', `data-v="${esc(d.v)}"`),
+  delsession: d => ask('Delete this workout?', 'Your levels will be updated to match.', 'delsession2', 'Delete it', `data-v="${esc(d.v)}"`),
   delsession2: d => { state.log = state.log.filter(s => s.id !== d.v); closeSheet(); },
 
   editsetup: d => sheetSetup(d.v),
@@ -613,7 +641,7 @@ const ACT = {
   saveplace: () => {
     const { id, name, has, use } = fresh;
     state.setups[id] = { name: name || 'New place', has };
-    if (use) { state.settings.setup = id; placesOpen = false; }
+    if (use) { state.settings.setup = id; picker = ''; }
     closeSheet();
   },
   equip: (d, el) => { const [id, e] = d.v.split(':'), x = placeOf(id); x.has = el.checked ? add1(x.has, e) : drop1(x.has, e); },
@@ -630,7 +658,7 @@ const ACT = {
     state.lastBackup = at;
   },
   import: () => $('#file').click(),
-  reset: () => ask('Delete everything?', 'All workouts, levels and settings on this device. This cannot be undone.', 'reset2', 'Delete everything'),
+  reset: () => ask('Delete everything?', 'This removes all workouts, levels and settings from this device. You can’t undo it.', 'reset2', 'Delete everything'),
   reset2: () => { state = Store.defaults(); tab = 'today'; closeSheet(); },
   import2: () => { state = incoming; incoming = null; closeSheet(); },
 
@@ -645,8 +673,8 @@ $('#file').addEventListener('change', async e => {
   if (!f) return;
   try {
     incoming = Store.restore(await f.text());
-    ask('Import this backup?', `It holds ${incoming.log.length} workouts and replaces the ${state.log.length} on this device.`, 'import2', 'Replace my data');
-  } catch { openSheet(`<h1>That didn’t work</h1><p style="margin:8px 0 20px">This file is not a workout backup. Nothing was changed.</p>${btn('close', 'OK')}`); }
+    ask('Import this backup?', `It has ${incoming.log.length} workouts and will replace everything on this device, including ${state.log.length} workouts.`, 'import2', 'Replace my data');
+  } catch { openSheet(`<h1>That didn’t work</h1><p style="margin:8px 0 20px">That file isn’t a workout backup. Nothing was changed.</p>${btn('close', 'OK')}`); }
 });
 
 const STAY = ['nudge', 'equip'];             // keep the page as it is; the control already shows the change
