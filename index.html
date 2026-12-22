@@ -153,11 +153,11 @@ a { color: var(--main); }
 <dialog id="sheet" aria-label="Options"></dialog>
 <dialog id="info" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=17"></script>
-<script src="engine.js?v=17"></script>
-<script src="themes.js?v=17"></script>
-<script src="pictos.js?v=17"></script>
-<script src="store.js?v=17"></script>
+<script src="catalog.js?v=18"></script>
+<script src="engine.js?v=18"></script>
+<script src="themes.js?v=18"></script>
+<script src="pictos.js?v=18"></script>
+<script src="store.js?v=18"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -489,8 +489,9 @@ const question = x => (x.mode === 'hold' ? 'Pick the hardest one you can hold fo
 function viewWelcome() {
   if (!card) return `<div class="wiz"><div class="mid">
       <div class="row" aria-hidden="true" style="gap:16px;margin-bottom:28px;color:var(--main)">${Object.values(SLOT_PICTO).map(p => picto(p, 60)).join('')}</div>
-      <h1>Let’s get you set up</h1></div>
-      <p class="note" style="margin-bottom:16px">This isn’t medical advice. If something hurts, stop.</p>
+      <h1 style="text-wrap:balance">Home workouts, planned for you</h1>
+      <p style="margin-top:12px">Pick how long you have and start. Each workout fits your equipment and gets harder as you get stronger.</p>
+      <p class="dim" style="margin-top:12px">Let’s get you set up.</p></div>
       ${canInstall() ? `<p style="margin-bottom:10px">Add the app to your home screen <b>first</b>. Setup done here won’t carry over.</p>${btn('install', 'Show me how', 'go')}${btn('card', 'Continue in the browser', 'quiet', 'data-v="1"')}` : btn('card', 'Start', 'go', 'data-v="1"')}</div>`;
   const all = checks(), l = all[card - 3], place = state.settings.setup;
   const track = `<div class="track" role="img" aria-label="Card ${card} of ${all.length + 2}">${[0, 0, ...all].map((_, n) => `<i class="${n < card ? 'on' : ''}"></i>`).join('')}</div>`;
