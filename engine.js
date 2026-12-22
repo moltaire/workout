@@ -56,31 +56,34 @@ const Engine = (() => {
     if (L.last && at - L.last >= BREAK_DAYS * DAY) s.top = s.low = 0;
     s.last = L.last = at;
     if (x.kg && item.kg) s.kg = item.kg;
-    if (item.sets.length < 2) return;             // one set says too little
+    s.change = { dir: 0, label: 'Same' };
+    if (item.sets.length < 2) { s.note = 'One set is too little to go by.'; return; }
 
     const [lo, hi] = x.range, t = item.target, step = stepOf(x);
     const min = Math.min(...item.sets);
     const avg = item.sets.reduce((a, b) => a + b, 0) / item.sets.length;
     const effort = item.effort == null ? 1 : item.effort;   // 0 = nothing left, 1 = one or two, 2 = three or more
     const unit = x.mode === 'hold' ? 's' : 'reps';
+    const moved = () => { const d = s.target - t; if (d) s.change = { dir: Math.sign(d), label: `${d > 0 ? '+' : '−'}${Math.abs(d)} ${Math.abs(d) === 1 && unit === 'reps' ? 'rep' : unit}` }; };
 
     if (min >= hi && effort >= 1) {
       s.top++; s.low = 0; s.target = hi;
       if (s.top >= 2) harder(P, x, s, item);
-      else s.note = 'Top of the range. Do it once more and it gets harder.';
+      else { s.change = { dir: 0, label: 'Nearly' }; moved(); s.note = 'Top of the range. Do it once more and it gets harder.'; }
       return;
     }
     s.top = 0;
     if (avg < lo) {
       s.low++; s.target = lo;
       if (s.low >= 2) easier(P, x, s, item);
-      else s.note = 'Below the range. If it happens again, it gets easier.';
+      else { moved(); s.note = 'Below the range. If it happens again, it gets easier.'; }
       return;
     }
     s.low = 0;
     if (min >= t && effort > 0) {
       s.target = Math.min(hi, Math.max(min, t) + step * (effort === 2 ? 2 : 1));
       s.note = `Up to ${s.target} ${unit}.`;
+      moved();
     } else {
       s.target = Math.min(hi, Math.max(lo, t));
       s.note = min >= t ? 'That took everything, so the target stays.' : 'Target not reached yet, so it stays.';
@@ -91,8 +94,8 @@ const Engine = (() => {
     s.top = 0;
     if (x.load) {
       s.target = x.range[0];
-      if (x.kg) { s.kg = (item.kg || 0) + (item.kgStep || 1); s.note = `Weight up to ${s.kg} kg.`; }
-      else s.note = 'Use a stronger band, or stretch it further.';
+      if (x.kg) { s.kg = (item.kg || 0) + (item.kgStep || 1); s.note = `Weight up to ${s.kg} kg.`; s.change = { dir: 1, label: `+${item.kgStep || 1} kg` }; }
+      else { s.note = 'Use a stronger band, or stretch it further.'; s.change = { dir: 1, label: 'More band' }; }
       return;
     }
     const n = EX[item.next];
@@ -101,18 +104,21 @@ const Engine = (() => {
     if (n.rung > L.rung) L.rung = n.rung;
     P.ex[n.id] = { ...(P.ex[n.id] || fresh(n)), target: n.range[0], top: 0, low: 0, note: `Moved up from ${x.name.toLowerCase()}.` };
     s.note = `Moving up to ${n.name.toLowerCase()}.`;
+    s.change = { dir: 1, label: 'Level up', to: n.id };
   }
 
   function easier(P, x, s, item) {
     s.low = 0;
     if (x.kg && x.load && item.kg > (item.kgStep || 1)) {
-      s.kg = item.kg - (item.kgStep || 1); s.note = `Weight down to ${s.kg} kg.`; return;
+      s.kg = item.kg - (item.kgStep || 1); s.note = `Weight down to ${s.kg} kg.`; s.change = { dir: -1, label: `−${item.kgStep || 1} kg` }; return;
     }
     const L = P.ladder[x.ladder], p = x.load ? null : EX[item.prev];
+    if (!p && x.load) s.change = { dir: -1, label: x.kg ? 'Lighter' : 'Less band' };
     if (!p) { s.note = x.load && !x.kg ? 'Use a lighter band, or stretch it less.' : 'Still hard. Try swapping it for something easier.'; return; }
     if (L.rung === x.rung) L.rung = p.rung;
     P.ex[p.id] = { ...(P.ex[p.id] || fresh(p)), target: p.range[0], top: 0, low: 0, note: `Stepped down from ${x.name.toLowerCase()}.` };
     s.note = `Stepping down to ${p.name.toLowerCase()}.`;
+    s.change = { dir: -1, label: 'Step down', to: p.id };
   }
 
   /* ---------- choosing exercises ---------- */
@@ -370,12 +376,26 @@ const Engine = (() => {
     const d = t => { const x = new Date(t); return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()); };
     return Math.round((d(now) - d(Math.max(...state.log.map(s => s.end)))) / DAY);
   }
+  // What a session changed: one entry per exercise trained in it.
+  // `versus` compares total reps or seconds with the last time, when sets and weight were the same.
+  function review(state, session) {
+    const upTo = state.log.filter(s => s.end <= session.end);
+    const P = progress({ log: upTo, overrides: (state.overrides || []).filter(o => o.at <= session.end) });
+    const sum = i => i.sets.reduce((a, b) => a + b, 0);
+    return session.items.filter(i => EX[i.ex] && i.sets.length).map(i => {
+      const s = P.ex[i.ex], judged = i.status === 'done' && s;
+      const before = upTo.filter(o => o.id !== session.id).sort((a, b) => b.end - a.end)
+        .flatMap(o => o.items).find(o => o.ex === i.ex && o.status === 'done' && o.sets.length);
+      const fair = judged && before && before.sets.length === i.sets.length && (before.kg || null) === (i.kg || null);
+      return { item: i, x: EX[i.ex], change: (judged && s.change) || { dir: 0, label: 'Same' }, note: judged ? s.note : 'Stopped early, so nothing changes.', versus: fair ? sum(i) - sum(before) : null };
+    });
+  }
   function weekSets(state, now) {
     const n = { push: 0, pull: 0, legs: 0, core: 0 };
     for (const s of state.log) if (now - s.end < 7 * DAY) for (const i of s.items) if (EX[i.ex]) n[EX[i.ex].slot] += i.sets.length;
     return n;
   }
 
-  return { EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, askEffort, drop, swap, finish, daysSince, weekSets, usable, setupOf, pace };
+  return { EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, askEffort, drop, swap, finish, review, daysSince, weekSets, usable, setupOf, pace };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

@@ -82,6 +82,23 @@ nav button[aria-current=page] { color: var(--main); font-weight: 600; }
 .trio .btn { padding: 10px 4px; }
 .trio .btn[aria-pressed=true] { background: var(--main); color: var(--on); }
 
+.badge { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 99px; font-size: 14px; font-weight: 650; white-space: nowrap; border: 1.5px solid transparent; }
+.badge i { font-style: normal; font-size: 16px; line-height: 1; }
+.badge.up { background: var(--main); color: var(--on); }
+.badge.same { background: var(--line); }
+.badge.down { border-color: var(--dim); }
+.level { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 16px 4px 16px 16px; border-radius: var(--radius); background: var(--main); color: var(--on); }
+.level b { font-size: 21px; line-height: 1.2; }
+.level .arrow { font-size: 44px; line-height: 1; font-weight: 700; }
+.level .info::before { border-color: var(--on); color: var(--on); }
+@media (prefers-reduced-motion: no-preference) {
+  .pop { animation: pop .4s cubic-bezier(.2, 1.3, .4, 1) backwards; animation-delay: calc(var(--n) * 90ms); }
+  .pop .badge.up i, .level .arrow { animation: rise .5s cubic-bezier(.2, 1.6, .4, 1) backwards; animation-delay: calc(var(--n) * 90ms + 200ms); }
+  .pop .badge.down i { animation: sink .5s ease-out backwards; animation-delay: calc(var(--n) * 90ms + 200ms); }
+}
+@keyframes pop { from { opacity: 0; transform: translateY(12px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes sink { from { opacity: 0; transform: translateY(-14px); } }
 .track { display: flex; gap: 4px; margin-top: 7px; }
 .track i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
 .track i.on { background: var(--main); }
@@ -99,10 +116,10 @@ a { color: var(--main); }
 <dialog id="sheet" aria-label="Options"></dialog>
 <dialog id="info" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=2"></script>
-<script src="engine.js?v=2"></script>
-<script src="themes.js?v=2"></script>
-<script src="store.js?v=2"></script>
+<script src="catalog.js?v=3"></script>
+<script src="engine.js?v=3"></script>
+<script src="themes.js?v=3"></script>
+<script src="store.js?v=3"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -280,11 +297,18 @@ function sheetMenu() {
     ${btn('close', 'Carry on', 'quiet')}</div>`);
 }
 
+const ARROW = { '1': '↑', '0': '=', '-1': '↓' }, DIRS = { '1': 'up', '0': 'same', '-1': 'down' };
+const badge = c => `<span class="badge ${DIRS[c.dir]}"><i aria-hidden="true">${ARROW[c.dir]}</i>${esc(c.label)}</span>`;
+const versus = r => (r.versus == null ? '' : r.versus === 0 ? 'Same as last time' : `${Math.abs(r.versus)}${r.x.mode === 'hold' ? ' s' : ''} ${r.versus > 0 ? 'more' : r.x.mode === 'hold' ? 'less' : 'fewer'} than last time`);
+const reviewRow = (r, n) => `<div class="pop" style="--n:${n}"><span class="grow">${esc(r.x.name)}<br><span class="dim sm">${r.item.sets.join(' · ')}${r.x.mode === 'hold' ? ' s' : ''}${r.item.kg ? ` at ${r.item.kg} kg` : ''}${versus(r) ? `. ${versus(r)}` : ''}<br>${esc(r.note)}</span></span>${badge(r.change)}</div>`;
+
 function viewSaved() {
-  const s = saved, P = Engine.progress(state);
-  const rows = s.items.filter(i => i.sets.length && EX[i.ex]).map(i => { const x = EX[i.ex], e = P.ex[i.ex]; return `<div><span class="grow">${esc(x.name)}<br><span class="dim sm">${esc((i.status === 'done' && e && e.note) || 'No change.')}</span></span><span class="num">${i.sets.join(' · ')}${x.mode === 'hold' ? ' s' : ''}</span></div>`; }).join('');
-  return `<h1>Saved</h1><p class="dim" style="margin-top:4px">${Math.max(1, Math.round((s.end - s.start) / 60000))} minutes. Here’s what changes next time:</p>
-    ${rows ? `<div class="list" style="margin-top:20px">${rows}</div>` : ''}
+  const s = saved, all = Engine.review(state, s), ups = all.filter(r => r.change.dir > 0).length, levels = all.filter(r => r.change.dir > 0 && r.change.to);
+  const title = levels.length ? 'Level up!' : ups ? `${ups} of ${all.length} going up` : 'Saved';
+  const text = ups ? 'Here’s what changes next time.' : 'Nothing goes up this time. That’s normal, and the session still counts.';
+  return `<h1 class="pop" style="--n:0">${title}</h1><p class="dim" style="margin-top:4px">${Math.max(1, Math.round((s.end - s.start) / 60000))} minutes. ${text}</p>
+    ${levels.map((r, i) => `<div class="level pop" style="--n:${i + 1}"><span class="arrow" aria-hidden="true">↑</span><span class="grow"><span class="sm">${esc(r.x.name)}, done. Next up:</span><br><b>${esc(EX[r.change.to].name)}</b></span>${info(r.change.to)}</div>`).join('')}
+    ${all.length ? `<div class="list" style="margin-top:20px">${all.map((r, i) => reviewRow(r, i + levels.length + 1)).join('')}</div>` : ''}
     <div style="margin-top:20px">${btn('home', 'OK', 'go')}</div>`;
 }
 
@@ -318,7 +342,8 @@ function sheetLevel(l) {
 function sheetSession(id) {
   const s = state.log.find(x => x.id === id);
   const word = { skipped: 'skipped', swapped: 'swapped', pain: 'stopped, pain' };
-  openSheet(`<h1>${day(s.end)}</h1><div class="list" style="margin:16px 0">${s.items.map(i => `<div><span class="grow">${esc(EX[i.ex] ? EX[i.ex].name : i.ex)}${word[i.status] ? `<br><span class="dim sm">${word[i.status]}</span>` : ''}</span><span class="num">${i.sets.join(' · ') || '–'}${i.kg ? ` at ${i.kg} kg` : ''}</span></div>`).join('')}</div>
+  const rest = s.items.filter(i => !i.sets.length || !EX[i.ex]);
+  openSheet(`<h1>${day(s.end)}</h1><div class="list" style="margin:16px 0">${Engine.review(state, s).map(reviewRow).join('')}${rest.map(i => `<div><span class="grow">${esc(EX[i.ex] ? EX[i.ex].name : i.ex)}</span><span class="num sm">${word[i.status] || ''}</span></div>`).join('')}</div>
     ${btn('delsession', 'Delete this workout', 'warn', `data-v="${esc(id)}"`)}${btn('close', 'Close', 'quiet')}`);
 }
 

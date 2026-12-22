@@ -121,6 +121,27 @@ const RESULTS = [];
     eq(E.progress(s).ladder.pushup.rung, E.EX['knee-pushup'].rung);
   });
 
+  /* review after a workout */
+  const rev = (...log) => { const s = S(); s.log = log; return E.review(s, log[log.length - 1])[0]; };
+  test('review: more reps next time', () => eq(rev(sess(0, item('pushup', [8, 8, 8], 8))).change, { dir: 1, label: '+1 rep' }));
+  test('review: seconds for holds', () => eq(rev(sess(0, item('hollow-hold', [20, 20], 20, { effort: 2 }))).change, { dir: 1, label: '+10 s' }));
+  test('review: target missed is the same, not down', () => eq(rev(sess(0, item('pushup', [8, 7, 6], 8))).change.dir, 0));
+  test('review: level up names the next exercise', () => eq(rev(top(0), top(3)).change, { dir: 1, label: 'Level up', to: 'diamond-pushup' }));
+  test('review: one session away from a level up', () => eq(rev(top(0)).change, { dir: 0, label: 'Nearly' }));
+  test('review: step down', () => eq(rev(low(0), low(3)).change, { dir: -1, label: 'Step down', to: 'chair-pushup' }));
+  test('review: dropping below the range lowers the target', () => eq(rev(sess(0, item('pushup', [5, 5, 4], 9))).change, { dir: -1, label: '−3 reps' }));
+  test('review: weight up and down', () => {
+    const d = (n, sets, kg) => sess(n, item('db-row', sets, 8, { kg }));
+    eq(rev(d(0, [15, 15], 12), d(3, [15, 15], 12)).change.label, '+2 kg'); eq(rev(d(0, [5, 5], 12), d(3, [5, 5], 12)).change.label, '−2 kg');
+  });
+  test('review: compares with last time only when fair', () => {
+    const p = (d, sets, kg) => sess(d, item('db-row', sets, 8, { kg }));
+    eq(rev(p(0, [8, 8], 10)).versus, null); eq(rev(p(0, [8, 8], 10), p(3, [10, 9], 10)).versus, 3);
+    eq(rev(p(0, [8, 8], 10), p(3, [8, 8, 8], 10)).versus, null); eq(rev(p(0, [8, 8], 10), p(3, [8, 8], 12)).versus, null);
+  });
+  test('review: an old session shows what changed then', () => { const s = S(); s.log = [sess(0, item('pushup', [8, 8], 8)), sess(3, item('pushup', [9, 9], 9))]; eq(E.review(s, s.log[0])[0].note, 'Up to 9 reps.'); });
+  test('review: stopped by pain changes nothing', () => eq(rev(sess(0, item('pushup', [12, 12], 8, { status: 'pain' }))).change.dir, 0));
+
   /* colours */
   const { THEMES: TH, themeColours: tc } = typeof themeColours !== 'undefined' ? { THEMES, themeColours } : require('./themes.js');
   const lum = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
