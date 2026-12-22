@@ -74,6 +74,7 @@ nav button[aria-current=page] { color: var(--main); font-weight: 600; }
 .step { display: flex; align-items: center; justify-content: space-between; background: var(--card); border-radius: var(--radius); padding: 4px; margin-bottom: 10px; }
 .step button { width: 64px; min-height: 52px; font-size: 26px; border-radius: var(--small); }
 .step b { font-size: 22px; }
+.did { font-size: 16px; font-weight: 400; }
 .step.thin button { min-height: 44px; font-size: 20px; }
 .step.thin b { font-size: 16px; font-weight: 500; }
 .swatch { display: flex; gap: 4px; }
@@ -109,6 +110,14 @@ input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 
 input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--main) var(--p), var(--line) var(--p)); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -12px; border-radius: 50%; background: var(--main); border: 5px solid var(--card); box-shadow: 0 0 0 2px var(--main); }
 input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--main); border: 5px solid var(--card); box-shadow: 0 0 0 2px var(--main); }
+.place { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px; border-radius: var(--radius); background: var(--card); text-align: left; }
+.place b, .places .cut { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kit { flex: none; display: flex; align-items: center; gap: 6px; }
+.chev { flex: none; width: 10px; height: 10px; margin: -5px 3px 0; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+[aria-expanded=true] > .chev { margin-top: 5px; transform: rotate(225deg); }
+.places { margin-top: 8px; }
+.places [aria-pressed=true] { background: var(--main); color: var(--on); font-weight: 600; }
+.places [aria-pressed=true] .dim { color: inherit; font-weight: 400; }
 .picto { flex: none; display: block; }
 .disc { width: 88px; height: 88px; border-radius: 24px; display: grid; place-items: center; background: var(--main); color: var(--on); }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -136,11 +145,11 @@ a { color: var(--main); }
 <dialog id="sheet" aria-label="Options"></dialog>
 <dialog id="info" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=8"></script>
-<script src="engine.js?v=8"></script>
-<script src="themes.js?v=8"></script>
-<script src="pictos.js?v=8"></script>
-<script src="store.js?v=8"></script>
+<script src="catalog.js?v=12"></script>
+<script src="engine.js?v=12"></script>
+<script src="themes.js?v=12"></script>
+<script src="pictos.js?v=12"></script>
+<script src="store.js?v=12"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -157,10 +166,15 @@ const btn = (act, text, cls = '', data = '') => `<button class="btn ${cls}" data
 const seg = (act, opts, cur) => `<div class="seg">${opts.map(([v, t]) => `<button data-act="${act}" data-v="${esc(v)}" aria-pressed="${String(v) === String(cur)}">${esc(t)}</button>`).join('')}</div>`;
 const check = (act, v, text, on, sub = '') => `<label><input type="checkbox" data-act="${act}" data-v="${esc(v)}" ${on ? 'checked' : ''}><span class="grow">${esc(text)}${sub ? `<br><span class="dim sm">${esc(sub)}</span>` : ''}</span></label>`;
 const SLOT_PICTO = { push: 'pushup', pull: 'pullup', legs: 'squat', core: 'front' };
+// The equipment of a place as small pictures; the names are there for screen readers.
+const kit = has => (has.length ? `<span class="kit" role="img" aria-label="${esc(has.map(h => CATALOG.EQUIPMENT[h]).join(', '))}">${has.slice(0, 5).map(h => picto(h, 20)).join('')}${has.length > 5 ? `<span class="sm">+${has.length - 5}</span>` : ''}</span>` : '<span class="kit dim sm">No equipment</span>');
+let fresh = null;                   // a new place while it is being filled in: { id, name, has, use }
+const placeOf = id => (fresh && fresh.id === id ? fresh : state.setups[id]);
 const gearTiles = id => `<div class="tiles">${Object.entries(CATALOG.EQUIPMENT).map(([e, t]) => {
   const [name, sub] = t.replace(')', '').split(' (');
-  return `<label><input type="checkbox" data-act="equip" data-v="${esc(id + ':' + e)}" ${state.setups[id].has.includes(e) ? 'checked' : ''}><span>${picto(e, 30)}<span class="grow">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></span></label>`;
+  return `<label><input type="checkbox" data-act="equip" data-v="${esc(id + ':' + e)}" ${placeOf(id).has.includes(e) ? 'checked' : ''}><span>${picto(e, 30)}<span class="grow">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></span></label>`;
 }).join('')}</div>`;
+const themeList = () => `<div class="list">${Object.entries(THEMES).map(([id, t]) => `<label><input type="radio" name="theme" data-act="theme" data-v="${id}" ${id === state.settings.theme ? 'checked' : ''}><span class="grow">${t.name}</span><span class="swatch" aria-hidden="true">${[t.bg, (t.work || [t.main])[0], (t.rest || [t.card])[0]].map(c => `<i style="background:${c}"></i>`).join('')}</span></label>`).join('')}</div>`;
 const cues = x => `<ul class="cues">${x.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`;
 const amount = (x, n) => `${n}${x.mode === 'hold' ? ' s' : ''}${x.sides ? ' / side' : ''}`;
 const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -216,6 +230,13 @@ function draft() {
   return state.draft.plan;
 }
 
+let placesOpen = false;
+function placePicker() {
+  const cur = state.settings.setup, c = state.setups[cur];
+  return `<button class="place" data-act="places" aria-expanded="${placesOpen}"><b>${esc(c.name)}</b>${kit(c.has)}<span class="chev" aria-hidden="true"></span></button>
+    ${placesOpen ? `<div class="list places">${Object.entries(state.setups).map(([id, x]) => `<button data-act="setup" data-v="${esc(id)}" aria-pressed="${id === cur}"><span class="cut">${esc(x.name)}</span>${kit(x.has)}</button>`).join('')}<button data-act="addsetup" data-v="use" style="color:var(--main)">+ Add a place</button></div>` : ''}`;
+}
+
 function viewToday() {
   const p = draft(), d = Engine.daysSince(state, now()), s = state.settings;
   const hello = d == null ? 'Your first session.' : d <= 0 ? 'You already trained today. Resting is fine, so is another round.' : d === 1 ? 'You trained yesterday. A rest day would do you good, but it’s up to you.' : d >= 14 ? `It’s been ${d} days. We start a little easier.` : `Last session ${d} days ago.`;
@@ -226,7 +247,7 @@ function viewToday() {
   const lastSave = state.lastBackup || (state.log[0] && state.log[0].end);
   if (state.log.length >= 3 && now() - lastSave > 30 * 86400000) warn.push('Your last backup is over a month old. You can export one in Settings.');
   return `<h1>Today</h1><p class="dim" style="margin-top:4px">${hello}</p>
-    <p class="label">Where are you?</p>${seg('setup', Object.entries(state.setups).map(([id, x]) => [id, x.name]), s.setup)}
+    <p class="label">Where are you?</p>${placePicker()}
     <p class="label">How long, in minutes?</p>${seg('length', Engine.LENGTHS.map(l => [l, l]), s.length)}
     <h2>About ${Math.round(p.est / 60)} minutes</h2>
     <div class="list">
@@ -275,6 +296,8 @@ function nextId(w) {
   return !s || s.t === 'wrap' ? null : s.t === 'set' ? w.items[s.item].ex : s.id;
 }
 
+const practiceList = w => `<div class="list" style="margin-top:16px">${Engine.practice(w).map(({ x, n, how }) => `<div class="duo"><div>${picto(x.ladder)}<span class="grow">${esc(x.name)}<br><span class="dim sm">${n} ${x.mode === 'hold' ? 'seconds' : 'reps'}${x.sides ? ' per side' : ''}${how ? `, ${how}` : ''}</span></span></div>${info(x.id)}</div>`).join('')}</div>`;
+
 const effortAsk = w => Engine.askEffort(w).map(k => `<div style="margin-top:20px"><p>${esc(EX[w.items[k].ex].name)}: how many more could you have done?</p>
   <div class="trio">${EFFORT.map((t, e) => btn('effort', t, '', `data-k="${k}" data-v="${e}" aria-pressed="false"`)).join('')}</div></div>`).join('');
 
@@ -289,7 +312,7 @@ function viewPlay() {
 
   if (s.t === 'warm' || s.t === 'fin') {
     const m = MOVES[s.id];
-    mid = `<p class="dim">${s.t === 'warm' ? 'Warm-up' : 'Finisher'}</p><div class="titled"><h1>${esc(m.name)}</h1>${info(m.id)}</div><div style="margin-top:20px">${time}</div>${cues(m)}`;
+    mid = `<p class="dim">${s.t === 'warm' ? 'Warm-up' : 'Finisher'}</p><div class="titled"><h1>${esc(m.name)}</h1>${info(m.id)}</div><div style="margin-top:20px">${time}</div>${m.id === 'easy-set' ? practiceList(w) : ''}${cues(m)}`;
     foot = `<p class="dim sm" style="margin-bottom:10px">Next: ${esc(upNext(w))}</p>${ctrl('Skip')}`;
   } else if (s.t === 'gap') {
     mid = `<p class="dim">Breathe</p><div style="margin-top:8px">${time}</div><div class="titled" style="margin-top:12px"><p>Next: <b>${esc(upNext(w))}</b></p>${nextId(w) ? info(nextId(w)) : ''}</div>`;
@@ -299,13 +322,13 @@ function viewPlay() {
     mid = `<p class="dim">Rest</p><div style="margin-top:8px">${time}</div><div class="titled" style="margin-top:12px"><p>Next: <b>${esc(upNext(w))}</b></p>${nextId(w) ? info(nextId(w)) : ''}</div>${effortAsk(w)}`;
     foot = `${last != null ? `<div class="step thin"><button data-act="fix" data-v="-1" aria-label="Less">−</button><b>Last set: ${amount(x, last)}</b><button data-act="fix" data-v="1" aria-label="More">+</button></div>` : ''}${ctrl('Skip rest')}`;
   } else if (s.t === 'set') {
-    const i = w.items[s.item], x = EX[i.ex], isHold = x.mode === 'hold';
+    const i = w.items[s.item], x = EX[i.ex], isHold = x.mode === 'hold', going = hold && !hold.ready;
     mid = `<p class="dim">Set ${i.sets.length + 1} of ${i.planned}</p><div class="titled"><h1>${esc(x.name)}</h1>${info(x.id)}</div>
-      <div class="row" style="margin-top:20px"><div class="grow"><span class="big" id="clock">${hold ? 0 : i.target}</span> <span class="unit">${isHold ? (x.sides ? 'sec' : 'seconds') : 'reps'}${x.sides ? (hold ? `, side ${hold.side}` : ' per side') : ''}</span></div>${picto(x.ladder, 72)}</div>${cues(x)}
+      <p class="dim sm" style="margin-top:10px">${going ? 'Time so far' : 'Your goal'}</p><div class="row"><div class="grow"><span class="big" id="clock">${going ? 0 : i.target}</span> <span class="unit">${isHold ? (x.sides ? 'sec' : 'seconds') : 'reps'}${x.sides ? (hold ? `, side ${hold.side}` : ' per side') : ''}</span></div>${picto(x.ladder, 72)}</div>${cues(x)}
       ${x.needs.length ? `<button data-act="spot" data-v="${x.id}" class="note" style="margin-top:16px;text-align:left">${state.spots[x.id] ? `Your setup: ${esc(state.spots[x.id])}` : 'Add a note on your setup'}</button>` : ''}`;
     foot = `${x.kg ? `<div class="step thin"><button data-act="kg" data-v="-1" aria-label="Less weight">−</button><b>${i.kg ? `${i.kg} kg` : 'Set your weight'}</b><button data-act="kg" data-v="1" aria-label="More weight">+</button></div>` : ''}
-      ${isHold ? btn('hold', hold ? 'Stop' : 'Start the clock', '', 'style="margin-bottom:10px"') : ''}
-      <div class="step"><button data-act="val" data-v="-1" aria-label="Less">−</button><b id="val">${value}${isHold ? ' s' : ''}</b><button data-act="val" data-v="1" aria-label="More">+</button></div>
+      ${isHold ? btn('hold', going ? 'Stop' : hold ? 'Start side 2' : 'Start the clock', '', 'style="margin-bottom:10px"') : ''}
+      <div class="step"><button data-act="val" data-v="-1" aria-label="I did less">−</button><b id="val"><span class="did">I did</span> ${value} ${isHold ? 's' : value === 1 ? 'rep' : 'reps'}</b><button data-act="val" data-v="1" aria-label="I did more">+</button></div>
       ${btn('done', 'Done', 'go')}
       <button class="btn quiet" data-act="menu">Skip, swap or pain</button>`;
   } else {
@@ -379,7 +402,7 @@ function viewSettings() {
   const s = state.settings, nm = id => esc((EX[id] || MOVES[id] || { name: id }).name);
   const back = (ids, act) => ids.map(id => `<div><span class="grow">${nm(id)}</span><button data-act="${act}" data-v="${esc(id)}" style="color:var(--main)">Bring back</button></div>`).join('');
   return `<h1>Settings</h1>
-    <h2>Colours</h2><div class="list">${Object.entries(THEMES).map(([id, t]) => `<label><input type="radio" name="theme" data-act="theme" data-v="${id}" ${id === s.theme ? 'checked' : ''}><span class="grow">${t.name}</span><span class="swatch" aria-hidden="true">${[t.bg, (t.work || [t.main])[0], (t.rest || [t.card])[0]].map(c => `<i style="background:${c}"></i>`).join('')}</span></label>`).join('')}</div>
+    <h2>Colours</h2>${themeList()}
     <h2>Workout</h2><div class="list">
       ${check('toggle', 'finisher', 'Finisher', s.finisher, 'A short circuit at the end, from 20 minutes up')}
       ${check('toggle', 'jumps', 'Jumping exercises', s.jumps, 'Turn off for thin walls or sore knees')}
@@ -393,15 +416,15 @@ function viewSettings() {
 }
 
 function sheetSetup(id) {
-  const x = state.setups[id];
-  openSheet(`<h1>Equipment</h1><label class="label" for="sname" style="display:block">Name</label><input type="text" id="sname" maxlength="30" data-v="${esc(id)}" value="${esc(x.name)}">
+  const x = placeOf(id), isNew = x === fresh;
+  openSheet(`<h1>${isNew ? 'New place' : 'Equipment'}</h1><label class="label" for="sname" style="display:block">Name</label><input type="text" id="sname" maxlength="30" data-v="${esc(id)}" value="${esc(x.name)}" placeholder="For example: Office">
     <div style="margin:16px 0">${gearTiles(id)}</div>
-    ${btn('close', 'Done', 'go')}${Object.keys(state.setups).length > 1 ? btn('delsetup', 'Remove this place', 'quiet warn', `data-v="${esc(id)}"`) : ''}`);
+    ${isNew ? btn('saveplace', 'Save place', 'go') + btn('close', 'Cancel', 'quiet') : btn('close', 'Done', 'go')}${!isNew && Object.keys(state.setups).length > 1 ? btn('delsetup', 'Remove this place', 'quiet warn', `data-v="${esc(id)}"`) : ''}`);
 }
 
 /* ---------- first run ---------- */
 const picks = {};
-let card = 0;                       // 0 is the welcome card, 1 your first place, then one card per movement
+let card = 0;                       // 0 is the welcome card, 1 colours, 2 your first place, then one card per movement
 const CHECK = ['pushup', 'ringRow', 'pullup', 'squat', 'hinge', 'front', 'side'];
 const possible = l => { const has = Engine.setupOf(state).has; return Engine.rungs(l).filter(x => x.needs.every(n => has.includes(n))); };
 const checks = () => CHECK.filter(l => possible(l).length);
@@ -415,20 +438,24 @@ function viewWelcome() {
   if (!card) return `<div class="wiz"><div class="mid">
       <div class="row" aria-hidden="true" style="gap:16px;margin-bottom:28px;color:var(--main)">${Object.values(SLOT_PICTO).map(p => picto(p, 60)).join('')}</div>
       <h1>Let’s set you up</h1>
-      <p style="margin-top:12px">First, what equipment you have. Then a few movements: slide to the hardest version you can do with clean form.</p>
+      <p style="margin-top:12px">First your colours and your equipment. Then a few movements: slide to the hardest version you can do with clean form.</p>
       <p class="dim" style="margin-top:12px">If unsure, go easier. The app adjusts after every workout, and you can change everything later.</p></div>
       <p class="note" style="margin-bottom:16px">This is a training plan, not medical advice. Stop if something hurts.</p>
       ${btn('card', 'Let’s go', 'go', 'data-v="1"')}</div>`;
-  const all = checks(), l = all[card - 2], place = state.settings.setup;
-  const track = `<div class="track" role="img" aria-label="Card ${card} of ${all.length + 1}">${[0, ...all].map((_, n) => `<i class="${n < card ? 'on' : ''}"></i>`).join('')}</div>`;
+  const all = checks(), l = all[card - 3], place = state.settings.setup;
+  const track = `<div class="track" role="img" aria-label="Card ${card} of ${all.length + 2}">${[0, 0, ...all].map((_, n) => `<i class="${n < card ? 'on' : ''}"></i>`).join('')}</div>`;
   const back = `<button class="btn" data-act="card" data-v="${card - 1}" style="width:auto;flex:none;padding:13px 22px">Back</button>`;
+  if (card === 1) return `<div class="wiz">${track}<div class="mid"><h1>Pick your colours</h1>
+      <p class="dim sm" style="margin:6px 0 16px">Tap one to try it. During a workout, the screen has one colour for work and one for rest. Only Olive stays calm.</p>
+      ${themeList()}</div>
+      <div class="row">${back}${btn('card', 'Next', 'go', 'data-v="2"')}</div></div>`;
   if (!l) return `<div class="wiz">${track}<div class="mid"><h1>What do you have?</h1>
       <p class="dim sm" style="margin-top:6px">Tap all the equipment where you usually train. None is fine too.</p>
       <label class="label" for="sname" style="display:block;margin-top:16px">Name of this place</label><input type="text" id="sname" maxlength="30" data-v="${esc(place)}" value="${esc(state.setups[place].name)}">
       <div style="margin-top:12px">${gearTiles(place)}</div>
       <p class="dim sm" style="margin-top:12px">A place called Travel, with no equipment, is ready too. You can add more in Settings.</p></div>
-      <div class="row">${back}${btn('card', 'Next', 'go', 'data-v="2"')}</div></div>`;
-  const list = possible(l), i = picked(l), x = list[i], last = card === all.length + 1;
+      <div class="row">${back}${btn('card', 'Next', 'go', 'data-v="3"')}</div></div>`;
+  const list = possible(l), i = picked(l), x = list[i], last = card === all.length + 2;
   return `<div class="wiz">${track}
     <div class="mid"><div class="card">
       <div class="row" style="gap:14px"><div class="disc">${picto(l, 64)}</div><div class="grow"><p class="dim sm">${SLOT[x.slot]}: ${esc(CATALOG.LADDERS[l].name.toLowerCase())}</p>
@@ -493,12 +520,13 @@ function endHold() {
 }
 
 const ACT = {
-  tab: d => { tab = d.v; },
+  tab: d => { tab = d.v; placesOpen = false; },
   close: closeSheet,
   info: d => openInfo(d.v),
   closeinfo: () => infoBox.close(),
   home: () => { saved = null; tab = 'today'; },
-  setup: d => { state.settings.setup = d.v; },
+  places: () => { placesOpen = !placesOpen; },
+  setup: d => { state.settings.setup = d.v; placesOpen = false; },
   length: d => { state.settings.length = +d.v; },
   theme: d => { state.settings.theme = d.v; },
   kgstep: d => { state.settings.kgStep = +d.v; },
@@ -555,8 +583,14 @@ const ACT = {
   delsession2: d => { state.log = state.log.filter(s => s.id !== d.v); closeSheet(); },
 
   editsetup: d => sheetSetup(d.v),
-  addsetup: () => { const id = 'p' + now().toString(36); state.setups[id] = { name: 'New place', has: [] }; sheetSetup(id); },
-  equip: (d, el) => { const [id, e] = d.v.split(':'), x = state.setups[id]; x.has = el.checked ? add1(x.has, e) : drop1(x.has, e); },
+  addsetup: d => { fresh = { id: 'p' + now().toString(36), name: '', has: [], use: d.v === 'use' }; sheetSetup(fresh.id); },
+  saveplace: () => {
+    const { id, name, has, use } = fresh;
+    state.setups[id] = { name: name || 'New place', has };
+    if (use) { state.settings.setup = id; placesOpen = false; }
+    closeSheet();
+  },
+  equip: (d, el) => { const [id, e] = d.v.split(':'), x = placeOf(id); x.has = el.checked ? add1(x.has, e) : drop1(x.has, e); },
   delsetup: d => { delete state.setups[d.v]; if (!state.setups[state.settings.setup]) state.settings.setup = Object.keys(state.setups)[0]; closeSheet(); },
 
   export: async () => {
@@ -601,8 +635,8 @@ document.addEventListener('change', e => { if (e.target.matches('input[data-act]
 document.addEventListener('input', e => {
   if (e.target.id === 'slide') slideTo(e.target.dataset.l, +e.target.value);
   if (e.target.id === 'spot') { state.spots[e.target.dataset.v] = e.target.value.trim(); save(); }
-  if (e.target.id === 'sname') { state.setups[e.target.dataset.v].name = e.target.value.trim() || 'Setup'; save(); } });
-sheet.addEventListener('close', render);
+  if (e.target.id === 'sname') { const p = placeOf(e.target.dataset.v), t = e.target.value.trim(); p.name = t || (p === fresh ? '' : 'Setup'); save(); } });
+sheet.addEventListener('close', () => { fresh = null; render(); });
 
 let lastSecond = null;
 setInterval(() => {

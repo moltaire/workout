@@ -282,7 +282,8 @@ const Engine = (() => {
   function start(p, now, id) {
     const steps = [];
     const warm = C.WARMUP.slice(0, p.warm > 2 ? 5 : 4);
-    warm.forEach(m => steps.push({ t: 'warm', id: m.id, dur: Math.round(p.warm * 60 / warm.length) }));
+    const share = m => (m.id === 'easy-set' ? 2 : 1), shares = warm.reduce((n, m) => n + share(m), 0);   // two exercises need more time
+    warm.forEach(m => steps.push({ t: 'warm', id: m.id, dur: Math.round(p.warm * 60 * share(m) / shares) }));
     for (const pair of p.pairs)
       for (let r = 0; r < pair.rounds; r++)
         for (const i of pair.items) steps.push({ t: 'set', item: i }, { t: 'rest', after: i, dur: restFor(p, pair) });
@@ -294,6 +295,18 @@ const Engine = (() => {
     steps.push({ t: 'wrap' });
     const w = { id, start: now, setup: p.setup, length: p.length, est: p.base, fin: p.fin, items: JSON.parse(JSON.stringify(p.items)), steps, i: -1, timer: null };
     return advance(w, now);
+  }
+
+  // What the easy practice round consists of: the exercises of the first round, one step easier.
+  // Weights and bands stay the same exercise, just lighter.
+  function practice(w) {
+    const round = [];
+    for (const s of w.steps) if (s.t === 'set') { if (round.includes(s.item)) break; round.push(s.item); }
+    const first = round.slice(0, 2).filter(k => w.items[k].status === 'open');
+    return first.map(k => {
+      const i = w.items[k], own = EX[i.ex], x = (!own.load && EX[i.prev]) || own;
+      return { x, n: x.mode === 'hold' ? 10 : 5, how: !own.load ? '' : own.kg ? 'light weight' : 'light pull' };
+    });
   }
 
   const live = (w, s) => {
@@ -396,6 +409,6 @@ const Engine = (() => {
     return n;
   }
 
-  return { EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, askEffort, drop, swap, finish, review, daysSince, weekSets, usable, setupOf, pace };
+  return { EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, askEffort, drop, swap, finish, practice, review, daysSince, weekSets, usable, setupOf, pace };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

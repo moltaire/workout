@@ -190,7 +190,9 @@ Safari can delete a site's stored data after seven days of browser use without a
 
 Seven colour schemes in `themes.js`, chosen in Settings. The default is Volt (black, lime, pink); projector's muted olive look remains as an option. In the other six, the whole screen has one colour while working and another while resting, so the phase is visible from a distance. Tests require at least 4.5:1 contrast for text in every scheme.
 
-First-time setup first asks for the name and equipment of your main place, then shows one card per movement with a slider from easier to harder. The name and description change as you slide, and only versions that fit the current place's equipment appear.
+First-time setup starts with the colour scheme, then asks for the name and equipment of your main place, then shows one card per movement with a slider from easier to harder. The name and description change as you slide, and only versions that fit the current place's equipment appear.
+
+On Today, the current place is one row with its equipment as pictograms. Tapping it opens a list of all places plus "Add a place", so any number of places fits. A new place is only created when saved, and is then selected.
 
 After a workout, each exercise shows an arrow for what changes next time (up, same or down), plus a comparison with the last time when sets and weight match. Level-ups are highlighted. Past workouts show the same.
 

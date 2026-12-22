@@ -121,6 +121,17 @@ const RESULTS = [];
     eq(E.progress(s).ladder.pushup.rung, E.EX['knee-pushup'].rung);
   });
 
+  test('practice round: the first two exercises, one step easier', () => {
+    const s = S({ length: 40 }), w = E.start(E.plan(s, T0), T0, 'a'), p = E.practice(w);
+    ok(w.steps.some(x => x.id === 'easy-set')); eq(p.length, 2);
+    p.forEach((q, k) => { const i = w.items[k]; eq(q.x.id, E.EX[i.ex].load ? i.ex : i.prev || i.ex); });
+    eq(p[0].x.id, 'chair-pushup'); eq(w.steps.filter(x => x.t === 'warm').map(x => x.dur), [30, 30, 30, 30, 60]);
+  });
+  test('practice round: weights keep the exercise but go lighter', () => {
+    const w = { items: [{ ex: 'db-row', prev: null, status: 'open' }, { ex: 'wall-pushup', prev: null, status: 'open' }], steps: [{ t: 'set', item: 0 }, { t: 'rest', after: 0 }, { t: 'set', item: 1 }, { t: 'rest', after: 1 }, { t: 'set', item: 0 }] };
+    eq(E.practice(w).map(q => [q.x.id, q.how]), [['db-row', 'light weight'], ['wall-pushup', '']]);
+  });
+
   /* review after a workout */
   const rev = (...log) => { const s = S(); s.log = log; return E.review(s, log[log.length - 1])[0]; };
   test('review: more reps next time', () => eq(rev(sess(0, item('pushup', [8, 8, 8], 8))).change, { dir: 1, label: '+1 rep' }));

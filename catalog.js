@@ -227,7 +227,7 @@ const WARMUP = [
   { id: 'cat-cow', name: 'Cat-cow', basis: 'convention', src: [db('Cat_Stretch')], cues: ['On hands and knees', 'Round and arch slowly with your breath'] },
   { id: 'hip-hinge', name: 'Hip hinge', basis: 'convention', src: [], cues: ['Hands on your hips, soft knees', 'Push your hips back, back flat'] },
   { id: 'inchworm', name: 'Inchworm', basis: 'guide', src: [db('Inchworm')], cues: ['Walk your hands out to a plank', 'Walk your feet back in'] },
-  { id: 'easy-set', name: 'Easy set of your first pair', basis: 'convention', src: [], cues: ['Pick an easier variation', 'About 5 relaxed reps each'] },
+  { id: 'easy-set', name: 'Easy practice round', basis: 'convention', src: [], cues: ['Do each one once, slow and relaxed', 'Stop well before it gets hard'] },
 ];
 
 /* Plain descriptions for someone who has never seen the exercise. Every id needs one. */
@@ -299,7 +299,7 @@ const HOW = {
   'cat-cow': 'On hands and knees, slowly round your back up like a cat, then let your belly sink and look ahead.',
   'hip-hinge': 'Stand with soft knees and your hands on your hips. Push your bottom back as if closing a door with it, back flat, then stand tall.',
   'inchworm': 'Bend forward and put your hands on the floor. Walk them out until you are in a plank, then walk your feet up to your hands.',
-  'easy-set': 'A gentle first round of the two exercises you are about to do, in an easier version. It gets the right muscles warm.',
+  'easy-set': 'A gentle round of the exercises that come first today, in an easier version where there is one. It gets the right muscles warm.',
 };
 
 const CATALOG = { HOW, EQUIPMENT, SETUPS, SOURCES, LADDERS, STRENGTH, FINISHERS, WARMUP };
