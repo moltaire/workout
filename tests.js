@@ -1,0 +1,163 @@
+/* Engine tests. Run `node tests.js`, or open tests.html in a browser. */
+const RESULTS = [];
+{
+  const E = typeof Engine !== 'undefined' ? Engine : require('./engine.js');
+  const C = typeof CATALOG !== 'undefined' ? CATALOG : require('./catalog.js');
+  const DAY = 86400000, T0 = Date.UTC(2026, 0, 5, 12);
+  const test = (name, fn) => { try { fn(); RESULTS.push([true, name]); } catch (e) { RESULTS.push([false, name, e.message]); } };
+  const eq = (a, b, m = '') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw Error(`${m} got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
+  const ok = (v, m) => { if (!v) throw Error(m); };
+  const S = (over = {}) => ({ settings: { length: 20, finisher: true, jumps: true, setup: 'home', kgStep: 2, ...over }, setups: JSON.parse(JSON.stringify(C.SETUPS)), vetoes: [], paused: [], overrides: [], log: [] });
+  const item = (ex, sets, target, more = {}) => ({ ex, sets, target, effort: 1, status: 'done', planned: sets.length, kgStep: 2, next: null, prev: null, ...more });
+  const sess = (day, ...items) => ({ id: 's' + day, start: T0 + day * DAY - 1200e3, end: T0 + day * DAY, est: 1200, complete: true, items });
+  const names = p => p.items.map(i => i.ex);
+  const slots = p => p.items.map(i => E.EX[i.ex].slot);
+  // Runs a planned workout to the end; `reps` decides each set.
+  const run = (state, p, now, reps = i => i.target, effort = 1) => {
+    const w = E.start(p, now, 'w' + now);
+    let guard = 0;
+    while (E.step(w).t !== 'wrap' && guard++ < 300) {
+      const s = E.step(w);
+      if (s.t === 'set') { now += E.EX[w.items[s.item].ex].work * 1000; E.logSet(w, reps(w.items[s.item]), now); }
+      else { now += s.dur * 1000; E.askEffort(w).forEach(k => { w.items[k].effort = effort; }); E.tick(w, now); }
+    }
+    ok(guard < 300, 'workout never ended');
+    E.askEffort(w).forEach(k => { w.items[k].effort = effort; });
+    return E.finish(w, now);
+  };
+
+  /* planning */
+  test('20 min covers push, pull, legs and core', () => {
+    const p = E.plan(S(), T0);
+    eq(slots(p), ['push', 'pull', 'legs', 'core']);
+    eq(p.pairs[0].rounds, 3);
+  });
+  for (const len of E.LENGTHS) for (const setup of ['home', 'travel']) for (const finisher of [true, false])
+    test(`${len} min, ${setup}, finisher ${finisher ? 'on' : 'off'} fits the time for 12 sessions`, () => {
+      const s = S({ length: len, setup, finisher });
+      for (let d = 0; d < 12; d++) {
+        const p = E.plan(s, T0 + d * 3 * DAY);
+        ok(p.est <= len * 60 + 45, `session ${d}: ${p.est}s, rest ${p.rest}`);
+        ok(p.est >= len * 60 * 0.7, `session ${d} too short: ${p.est}s`);
+        eq(new Set(names(p)).size, p.items.length, 'duplicates');
+        eq(p.missing, []);
+        s.log.push(run(s, p, T0 + d * 3 * DAY));
+      }
+    });
+  test('only equipment from the setup is used', () => {
+    const p = E.plan(S({ setup: 'travel', length: 40 }), T0);
+    ok(names(p).every(id => !E.EX[id].needs.length), names(p).join());
+    ok(p.stopgap, 'stopgap pulling should be flagged');
+  });
+  test('home prefers ring rows and never uses the floor stopgap', () => {
+    const s = S(); let rings = 0;
+    for (let d = 0; d < 9; d++) { const p = E.plan(s, T0 + d * 2 * DAY); ok(!p.stopgap); rings += names(p).some(n => n.startsWith('ring-row')); s.log.push(run(s, p, T0 + d * 2 * DAY)); }
+    eq(rings, 6);
+  });
+  test('legs alternate between squat and hinge', () => {
+    const s = S(), seen = [];
+    for (let d = 0; d < 4; d++) { const p = E.plan(s, T0 + d * 2 * DAY); seen.push(E.EX[p.items[2].ex].pattern); s.log.push(run(s, p, T0 + d * 2 * DAY)); }
+    eq(seen, ['squat', 'hinge', 'squat', 'hinge']);
+  });
+  test('vetoed and paused exercises never appear', () => {
+    const s = S(); s.vetoes = ['pushup']; s.paused = ['ring-row-high'];
+    const n = names(E.plan(s, T0));
+    ok(!n.includes('pushup') && !n.includes('ring-row-high'), n.join()); ok(n.includes('chair-pushup'), n.join());
+  });
+  test('pain also blocks harder versions, not easier ones', () => {
+    const s = S(); s.paused = ['chair-pushup'];
+    const n = E.usable(s, s.setups.home.has).filter(x => x.ladder === 'pushup').map(x => x.id);
+    eq(n, ['wall-pushup', 'counter-pushup', 'knee-pushup']); eq(E.plan(s, T0).items[0].ex, 'knee-pushup');
+  });
+  test('an empty slot is reported', () => {
+    const s = S({ setup: 'travel' }); s.vetoes = E.rungs('floorPull').map(x => x.id);
+    const p = E.plan(s, T0); eq(p.missing, ['pull']); eq(p.items.length, 3);
+  });
+  test('jumps can be switched off', () => {
+    const s = S({ jumps: false });
+    for (let i = 0; i < 8; i++) { ok(E.plan(s, T0).moves.every(m => E.MOVES[m].impact === 'low')); s.log.push(sess(i, item('squat', [10, 10], 10))); }
+  });
+
+  /* progression */
+  const after = (...log) => { const s = S(); s.log = log; return E.progress(s); };
+  test('target met: one more rep', () => eq(after(sess(0, item('pushup', [8, 8, 8], 8))).ex.pushup.target, 9));
+  test('target met with plenty left: two more reps', () => eq(after(sess(0, item('pushup', [8, 8, 8], 8, { effort: 2 }))).ex.pushup.target, 10));
+  test('target met with nothing left: target stays', () => eq(after(sess(0, item('pushup', [8, 8, 8], 8, { effort: 0 }))).ex.pushup.target, 8));
+  test('target missed: target stays', () => eq(after(sess(0, item('pushup', [8, 7, 6], 8))).ex.pushup.target, 8));
+  test('holds go up by 5 seconds', () => eq(after(sess(0, item('hollow-hold', [20, 20], 20))).ex['hollow-hold'].target, 25));
+  const top = (d, more) => sess(d, item('pushup', [12, 12, 12], 12, { next: 'diamond-pushup', prev: 'chair-pushup', ...more }));
+  test('top of the range once: no change yet', () => eq(after(top(0)).ladder.pushup.rung, E.EX.pushup.rung));
+  test('top of the range twice: next rung', () => { const P = after(top(0), top(3)); eq(P.ladder.pushup.rung, E.EX['diamond-pushup'].rung); eq(P.ex['diamond-pushup'].target, 6); });
+  test('top of the range at the limit does not count', () => eq(after(top(0, { effort: 0 }), top(3, { effort: 0 })).ladder.pushup.rung, E.EX.pushup.rung));
+  test('a break resets the run-up', () => eq(after(top(0), top(20)).ladder.pushup.rung, E.EX.pushup.rung));
+  const low = d => sess(d, item('pushup', [5, 4, 3], 6, { prev: 'chair-pushup' }));
+  test('below the range once: stays', () => eq(after(low(0)).ladder.pushup.rung, E.EX.pushup.rung));
+  test('below the range twice: one rung down', () => eq(after(low(0), low(3)).ladder.pushup.rung, E.EX['chair-pushup'].rung));
+  test('skipped, painful and single sets change nothing', () => {
+    for (const st of ['skipped', 'pain', 'swapped']) eq(after(sess(0, item('pushup', [3, 3], 6, { status: st }))).ex.pushup, undefined);
+    eq(after(sess(0, item('pushup', [3], 6))).ex.pushup.low, 0);
+  });
+  test('dumbbell exercises gain weight, not a rung', () => {
+    const d = n => sess(n, item('db-row', [15, 15, 15], 15, { kg: 12 }));
+    const r = after(d(0), d(3)).ex['db-row']; eq([r.kg, r.target], [14, 8]);
+  });
+  test('after 14 days the target restarts low on the same rung', () => {
+    const s = S(); s.log = [sess(0, item('pushup', [10, 10, 10], 10))];
+    const i = E.plan(s, T0 + 15 * DAY).items[0]; eq([i.ex, i.target], ['pushup', 6]);
+  });
+  test('travel keeps the home level', () => {
+    const s = S({ setup: 'travel' }); s.overrides = [{ at: 1, ex: 'chair-pushup' }];
+    const p = E.plan(s, T0); eq(p.items[0].ex, 'knee-pushup'); eq(p.items[0].next, 'pushup');
+    s.log.push(run(s, p, T0)); s.settings.setup = 'home';
+    eq(E.plan(s, T0 + 2 * DAY).items[0].ex, 'chair-pushup');
+  });
+  test('travel can move the ladder up', () => {
+    const s = S({ setup: 'travel' }); s.overrides = [{ at: 1, ex: 'chair-pushup' }];
+    for (let d = 0; d < 2; d++) s.log.push(run(s, E.plan(s, T0 + d * 3 * DAY), T0 + d * 3 * DAY, i => E.EX[i.ex].range[1]));
+    eq(E.progress(s).ladder.pushup.rung, E.EX.pushup.rung);
+  });
+  test('a level set by hand wins over earlier sessions', () => {
+    const s = S(); s.log = [top(0), top(3)]; s.overrides = [{ at: T0 + 4 * DAY, ex: 'knee-pushup' }];
+    eq(E.progress(s).ladder.pushup.rung, E.EX['knee-pushup'].rung);
+  });
+
+  /* running */
+  test('a full workout is logged as complete', () => {
+    const s = S(), r = run(s, E.plan(s, T0), T0);
+    ok(r.complete); eq(r.items.map(i => i.sets.length), [3, 3, 2, 2]); ok(r.items.every(i => i.status === 'done' && i.effort === 1)); ok(r.fin >= 3);
+  });
+  const toSet = w => { let n = w.start; while (E.step(w).t !== 'set') { n += E.step(w).dur * 1000; E.tick(w, n); } return n; };
+  test('skipping drops the rest of that exercise only', () => {
+    const w = E.start(E.plan(S(), T0), T0, 'a'); const n = toSet(w); const k = E.step(w).item;
+    E.drop(w, k, 'skipped', n);
+    ok(E.step(w).t === 'set' && E.step(w).item !== k); ok(!w.steps.slice(w.i).some(x => x.t === 'set' && x.item === k && w.items[k].status === 'open'));
+  });
+  test('swapping keeps the remaining sets', () => {
+    const s = S(), w = E.start(E.plan(s, T0), T0, 'a'); const n = toSet(w); const k = E.step(w).item;
+    E.logSet(w, 8, n); E.tick(w, n + 60e3); E.logSet(w, 8, n + 70e3); E.tick(w, n + 130e3);
+    eq(E.step(w).item, k); const alt = E.alternatives(s, w, k)[0].x.id; E.swap(s, w, k, alt, n + 131e3);
+    const it = w.items[E.step(w).item]; eq([it.ex, it.planned, w.items[k].status], [alt, 2, 'swapped']);
+  });
+  test('alternatives start with the easier version and suit the setup', () => {
+    const s = S({ setup: 'travel' }), p = E.plan(s, T0), a = E.alternatives(s, p, 0);
+    eq([a[0].x.id, a[0].tag], ['knee-pushup', 'easier']); ok(a.every(x => !x.x.needs.length && x.x.slot === 'push'));
+  });
+  test('a long absence pauses instead of racing ahead', () => {
+    const w = E.start(E.plan(S(), T0), T0, 'a'); E.tick(w, T0 + 3600e3); eq(w.i, 1); ok(w.timer.left > 0);
+    E.resume(w, T0 + 3601e3); eq(E.left(w, T0 + 3601e3), 30000);
+  });
+  test('a short lock catches up exactly', () => {
+    const w = E.start(E.plan(S(), T0), T0, 'a'); E.tick(w, T0 + 40e3); eq(w.i, 1); eq(E.left(w, T0 + 40e3), 20000);
+  });
+  test('leaving before any set logs nothing', () => eq(E.finish(E.start(E.plan(S(), T0), T0, 'a'), T0 + 5e3), null));
+  test('ending early keeps finished sets', () => {
+    const w = E.start(E.plan(S(), T0), T0, 'a'); const n = toSet(w); E.logSet(w, 8, n);
+    const r = E.finish(w, n + 1e3); eq([r.complete, r.items[0].sets, r.items[1].status], [false, [8], 'skipped']);
+  });
+}
+if (typeof module !== 'undefined') {
+  for (const [ok, n, e] of RESULTS) if (!ok) console.log('FAIL', n, '\n    ', e);
+  const bad = RESULTS.filter(r => !r[0]).length;
+  console.log(`${RESULTS.length - bad} of ${RESULTS.length} passed`);
+  process.exit(bad ? 1 : 0);
+}

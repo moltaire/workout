@@ -1,0 +1,230 @@
+# ADR 0001: Home workout app
+
+- **Status:** Accepted, version 1 built
+- **Date:** 2026-12-22
+- **Decided by Felix:** browser app, localStorage first, 2–3 × 20 min per week, configurable session length, strength sets plus a finisher, curated exercise catalogue with text cues as the fallback for photos, equipment that changes by place, iPhone, public GitHub Pages
+- **Open to tuning:** progression thresholds (section 3)
+
+## Context
+
+A personal, subscription-free app for calisthenics at home, used mainly on a phone. It borrows from Freeletics the idea of opening the app and being told what to do today, with training that adapts to you.
+
+It must:
+
+- schedule sessions and guide you through them
+- progress reps, resistance and exercise difficulty
+- respect vetoed exercises and available equipment
+- fit a chosen session length
+- use exercises and training rules with traceable sources
+
+## Decisions
+
+### 1. Schedule: full body, 2–3 sessions a week, no fixed weekdays
+
+Every session trains four slots: **push, pull, legs, core**. Legs alternates between squat and hinge patterns.
+
+The app offers the *next* session, not "Tuesday's session". A missed day therefore moves the plan along instead of breaking it. If the last session was yesterday, the app suggests resting but lets you train anyway.
+
+**Why not upper/lower?** At 2–3 sessions a week, a split would train each half only once or twice. ACSM's 2026 guidance is to train all major muscle groups at least twice a week [1]. A split becomes worth adding at four or more sessions.
+
+### 2. Session: paired sets, then a finisher
+
+Exercises are paired so that one muscle group rests while the other works: **push + pull**, then **legs + core**. A 2025 meta-analysis found that supersets shorten sessions without a detectable long-term cost to strength or muscle growth. Opposing-muscle pairs held up best, but supersets do feel harder [2].
+
+The finisher is a short circuit of easy, familiar exercises. It never affects strength progression, because fatigue would distort the signal.
+
+| Length | Warm-up | Push + pull | Legs + core | Extra pair | Finisher | Estimate |
+|---|---|---|---|---|---|---|
+| 15 min | 2 min | 3 sets each | 2 sets each | – | – | 15:20 |
+| **20 min (default)** | 2 min | 3 sets each | 2 sets each | – | 4 min | 19:20 |
+| 30 min | 2 min | 3 sets each | 3 sets each | 2 sets each | 6 min | 29:20 |
+| 40 min | 3 min | 4 sets each | 4 sets each | 3 sets each | 7 min | 39:20 |
+
+The estimates assume 80 seconds per set, including rest and changeover. One-sided exercises take longer, so the planner stores a duration per exercise. After three complete workouts it also adjusts to your own pace. If a session would run over, it shortens rest first, then the finisher, then drops rounds.
+
+Length has a default in settings and can be changed for a single day before starting. The finisher can be switched off; at 20 minutes, its time then goes to a third legs + core set.
+
+**What 20 minutes buys** (weekly sets per slot, finisher on):
+
+| Sessions per week | Push | Pull | Legs | Core |
+|---|---|---|---|---|
+| 2 | 6 | 6 | 4 | 4 |
+| 3 | 9 | 9 | 6 | 6 |
+
+This meets the minimum of 4 weekly sets per muscle group suggested by a review of time-efficient training [3]. It is mostly below the roughly 10 weekly sets ACSM suggests when muscle growth is the main goal [1]. Expect solid progress, not maximum growth. Squat and hinge share the legs sets, so each gets about half.
+
+### 3. Progression: reps first, then difficulty
+
+Each exercise sits on a **ladder** of increasingly hard variations, for example incline push-up → push-up → feet-elevated push-up → archer push-up.
+
+After each set you confirm the reps, prefilled with the target. After an exercise's last set you answer one question: *how many more could you have done?* **0 / 1–2 / 3+**
+
+| What happened | What the app does next time |
+|---|---|
+| Target reached, below the top of the range | One more rep per set, or two if you had 3+ left |
+| Target reached with nothing left, or missed | Same target again |
+| All sets at the top, with at least 1 in reserve, twice in a row | More resistance if available, otherwise the next rung |
+| Average below the bottom of the range, twice in a row | One rung or resistance step down |
+| 14 or more days since the last session | Same rung, start at the bottom of the range |
+| Marked as painful | Stop the exercise, offer a swap, and pause it until you re-enable it |
+
+Holds move in steps of 5 seconds. Dumbbell and band exercises gain resistance instead of changing rung, and their variations take turns.
+
+Within a slot, main ladders such as push-ups and ring rows get two sessions out of three. The third goes to a variation. That repeats exercises often enough to progress without becoming monotonous.
+
+Default ranges are 6–12 reps, or 15–40 seconds for holds. The app always explains a change in one line, and you can override it.
+
+**Incline as resistance.** Where an exercise can be done at an angle, the angle works like weight on a bar: small steps with the same movement. This is the preferred progression for push-ups and ring rows.
+
+| Push-up | Share of body weight [6] |
+|---|---|
+| Hands raised 60 cm | about 41% |
+| Hands raised 30 cm | about 55% |
+| On the floor | about 64% |
+| Feet raised 30 cm | about 70% |
+| Feet raised 60 cm | about 74% |
+
+An angle is harder to repeat than a weight, so you can save a note per exercise, such as "feet at the second floor mark", and the app shows it next time. For ring rows, feet further forward means harder. We have no reliable load percentages for ring rows, so the app shows none.
+
+**Evidence:** adding reps and adding load produced similar results over 8 weeks [4]. In a small 4-week trial, progressing through harder push-up variations improved bench press strength, as bench training did [5]. The exact thresholds above and the order of rungs are **our design judgement**, not findings from these studies.
+
+Starting level comes from a short first-run check: pick the hardest variation per slot you can do for about 8 clean reps.
+
+### 4. Exercises: a curated catalogue, text first
+
+We curate 68 exercises in [catalog.js](../../catalog.js), listed for review in [catalogue.md](../catalogue.md). Technique references are the American Council on Exercise (ACE) and [free-exercise-db](https://github.com/yuhonas/free-exercise-db), where they have a match.
+
+| Option | Verdict |
+|---|---|
+| **Curated ladders, own text cues, linked references** | **Chosen.** Covers the gaps; costs curation work |
+| free-exercise-db alone | 897 exercises with public-domain data, but no progressions, and its photos are not cleared for reuse. A name search found no archer push-up, hollow hold or Nordic curl |
+| wger alone | 988 exercises, of which 290 have images. No ladders, and the images are unsuitable (see below) |
+| Commercial exercise APIs | Rejected: adds an external dependency, contrary to the aim of the project |
+
+No database we found is *scientifically validated*. "Science-based" therefore means two separate things here:
+
+1. **Training rules** cite research, as in this ADR.
+2. **Each exercise** carries a source link for its technique and muscles worked. Where a rung rests on coaching convention, it says so.
+
+You review the full catalogue before it ships.
+
+**Images: none for now.** Version 1 uses text cues only, because neither source worked out:
+
+- **free-exercise-db:** its README says not to assume the photos are public domain.
+- **wger:** the images are labelled Creative Commons, but a sample of 33 mixed line drawings, 3D renders, stock-style photos and cartoons. Several showed another company's copyright notice or watermark, so the licence labels cannot be relied on.
+
+The catalogue keeps an optional image field, so a consistent, properly licensed set could be added later. Every exercise must remain usable from its text alone.
+
+Each exercise records: id, name, slot, ladder and rung, equipment, muscles, reps or hold, one-sided or not, duration, impact level, cues, optional image, and sources.
+
+### 5. Equipment, swaps and vetoes
+
+**Equipment belongs to a place, not to the user.** You keep a few named setups and pick one on the Today screen; the session is replanned at once. Starting setups:
+
+| Setup | Contents |
+|---|---|
+| **Home** | One adjustable dumbbell, long bands, rings on a door anchor (used at an incline), sturdy chair or bench, kitchen counter |
+| **Travel** | Nothing |
+
+Setups are editable. Getting a pull-up bar later means ticking a box, which unlocks its ladder. The catalogue includes bar exercises from the start. Door-anchored rings and freely hanging rings are separate options, because a door only suits leaning exercises, not dips or pull-ups.
+
+**Progress is stored per ladder, not per setup.** Training push-ups while travelling still advances push-ups. Ladders you cannot train are frozen, not marked down; after 14 or more days they resume at the bottom of the rep range (section 3).
+
+**Pulling by setup**
+
+| Available | Main pull exercises |
+|---|---|
+| Home as it is now | **Incline ring rows** as the main ladder, plus one-arm dumbbell rows and band rows |
+| With a bar | Adds the pull-up ladder |
+| Nothing | Floor work lying face down, such as reverse snow angels and Y-T-W raises |
+
+**Known gap at home:** rows pull horizontally. Without a bar there is little heavy overhead pulling, and the app flags this in Progress instead of hiding it.
+
+**Door safety:** every ring row starts with the cue that the door is fully shut and latched. Set the anchor up so that pulling presses the door into its frame.
+
+Floor pulling is a stopgap: it keeps the upper back working but cannot replace loaded pulling. The app says so and suggests packing a long band. Rows on tables or door handles are not offered by default, because their safety depends on the furniture.
+
+**Flexibility during a workout**
+
+- **Skip** drops an exercise for today. It is logged as skipped, never as a failure, and does not affect progression.
+- **Swap** replaces it for today with another from the same slot that suits the current setup, including an easier option.
+- **Pain** stops the exercise and pauses it, along with any harder versions on its ladder, until you re-enable it.
+- **Veto** (from the Today screen) removes it until you restore it in settings. The ladder skips that rung.
+
+If nothing is left for a slot, the app says so. It never silently drops the slot.
+
+### 6. Focus preferences: later, but prepared for
+
+Slot set counts are data, not hard-coded. A future "more chest" setting moves one or two sets towards push while keeping every slot at 4 or more weekly sets. "Jump higher" would add low-rep jumps early in the session, while you are fresh.
+
+### 7. Technology
+
+Follow projector and pomodoro: **plain HTML, CSS and JavaScript, no framework, no build step**, hosted on a public GitHub Pages repository. iPhone Safari, installed to the home screen, is the main target; offline use, stored data and screen wake are tested there first.
+
+| File | Purpose |
+|---|---|
+| `index.html` | Interface and styles |
+| `engine.js` | Planning, progression and the running workout, with no page or storage access |
+| `store.js` | The only code that touches localStorage |
+| `catalog.js` | Exercise catalogue |
+| `tests.js`, `tests.html` | Engine tests, run in Node or the browser |
+| `manifest.json`, `sw.js` | Home-screen install and offline use |
+
+This departs from the single-file approach because the engine needs testing on its own and the catalogue will be reviewed and edited separately.
+
+During a workout, the app asks the browser to keep the screen on. If that is unsupported, timers still work from timestamps, so they stay correct after the phone wakes.
+
+### 8. Data: localStorage, ready to sync
+
+- One versioned object under `workout.v1`. The prefix matters: all your GitHub Pages apps share one origin, and therefore one localStorage.
+- Completed sessions are an **append-only log** with unique ids and timestamps. Current rungs are recalculated from that log plus manual overrides.
+- An unfinished workout is saved after every set, so a reload loses nothing.
+- **JSON export and import from the first version**, with a reminder when the last backup is old.
+- All reads and writes go through one small storage module, so a homelab backend can replace it later.
+
+Safari can delete a site's stored data after seven days of browser use without a visit. Home-screen apps have their own counter, but reports on the details conflict. Install the app to the home screen, and treat exports as the real backup.
+
+### 9. Interface
+
+Reuse projector's design tokens: dark ground, olive accent, Inter, restrained motion. Three main screens, plus Settings:
+
+1. **Today:** the next session, its length, the current setup, and one Start button
+2. **Workout:** one exercise at a time, large target and timer, buttons reachable by thumb
+3. **Progress:** weekly sets, ladders and recent sessions
+
+No streaks, badges, feeds or accounts.
+
+## Scope
+
+| Version | Contents |
+|---|---|
+| **1** | Catalogue, planner, session length, workout player, progression, skip, swap and veto, equipment setups, export/import, offline use |
+| **2** | Focus preferences, progress charts, accounting for other sports |
+| **Later** | Homelab sync, jump training, skill goals such as handstands |
+
+## Consequences
+
+- **Good:** no subscription, account or server; every plan change is explainable; the engine can be tested without the interface.
+- **Cost:** curating the catalogue is the largest piece of non-code work, and its quality limits the app's.
+- **Cost:** until sync exists, each device has its own history.
+- **Risk:** progression relies on honest self-reported effort. Requiring two sessions in a row limits the effect of one odd day.
+- **Limit:** this is not medical advice, and the pain option is not a diagnosis.
+
+## Next steps
+
+1. Publish to GitHub Pages and install it on the iPhone.
+2. Check on the device: offline start, screen staying on, sounds, backup export.
+3. Tune thresholds after a few weeks of real use.
+
+## Sources
+
+Checked through abstracts, summaries and press material, not full papers. Verify the numbers against the full texts before the engine is final.
+
+1. ACSM (2026), [resistance training guidelines update](https://acsm.org/resistance-training-guidelines-update-2026/)
+2. Zhang et al. (2025), [Superset versus traditional resistance training prescriptions](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/)
+3. Iversen et al. (2021), [No time to lift?](https://pubmed.ncbi.nlm.nih.gov/34125411/)
+4. Plotkin et al. (2022), [Progressive overload without progressing load?](https://peerj.com/articles/14142)
+5. Kotarsky et al. (2018), [Progressive calisthenic push-up training](https://pubmed.ncbi.nlm.nih.gov/29466268/) (23 men, 4 weeks)
+6. Ebben and colleagues (2011), [Kinetic analysis of several variations of push-ups](https://ojs.ub.uni-konstanz.de/cpa/article/view/4457) (23 people; the 41% figure comes from a [secondary summary](https://breakingmuscle.com/fitness/kinetic-analysis-of-the-push-up-which-version-is-hardest))
+
+Storage limits: [web.dev on browser storage](https://web.dev/articles/storage-for-the-web), [WebKit bug 209501](https://bugs.webkit.org/show_bug.cgi?id=209501)

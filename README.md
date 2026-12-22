@@ -1,0 +1,41 @@
+# workout
+
+[![GitHub Pages](https://img.shields.io/badge/GitHub-Pages-blue?logo=github)](https://moltaire.github.io/workout/)
+
+Adaptive home workouts in the browser, for my personal use. No account, no subscription, no build step; data stays on the device.
+
+Each session trains push, pull, legs and core in 15 to 40 minutes, using whatever equipment is around. Targets go up as you get stronger, and exercises can be swapped, skipped or vetoed.
+
+## Use
+
+Open the [app](https://moltaire.github.io/workout/) on a phone and add it to the home screen: that enables offline use and makes the browser less likely to clear the data. Export a backup from Settings now and then.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | Screens |
+| `engine.js` | Planning, progression, running a workout |
+| `catalog.js` | Exercises, ladders, cues, sources |
+| `store.js` | Saving, backup and import |
+| `sw.js` | Offline support |
+
+Why it works this way: [ADR 0001](docs/adr/0001-home-workout-app.md). All exercises: [catalogue](docs/catalogue.md).
+
+## Develop
+
+```bash
+python3 -m http.server 8123
+```
+
+```bash
+node tests.js
+```
+
+After editing `catalog.js`, this checks it and rebuilds the catalogue page:
+
+```bash
+node tools/build-catalogue-doc.js
+```
+
+Not medical advice.

@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Workout tests</title>
+<style>body{font:15px/1.6 system-ui;background:#1c1b22;color:#e5e5e5;padding:24px}.f{color:#ff8a7d}</style>
+<h1 id="h"></h1><div id="o"></div>
+<script src="catalog.js"></script><script src="engine.js"></script><script src="tests.js"></script>
+<script>
+h.textContent = `${RESULTS.filter(r => r[0]).length} of ${RESULTS.length} passed`;
+for (const [ok, n, e] of RESULTS) { const d = document.createElement('div'); d.textContent = (ok ? '✓ ' : '✗ ') + n + (e ? ': ' + e : ''); if (!ok) d.className = 'f'; o.append(d); }
+</script>
