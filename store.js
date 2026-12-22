@@ -7,7 +7,8 @@ const Store = (() => {
     v: VERSION,
     ready: false,                 // first-run check done
     settings: { length: 20, finisher: true, jumps: true, sound: true, setup: 'home', kgStep: 2, theme: 'volt' },
-    setups: JSON.parse(JSON.stringify(CATALOG.SETUPS)),
+    // first run asks what you have at home, so it starts empty
+    setups: { ...JSON.parse(JSON.stringify(CATALOG.SETUPS)), home: { name: CATALOG.SETUPS.home.name, has: [] } },
     vetoes: [], paused: [],
     overrides: [],                // levels set by hand: { at, ex }
     spots: {},                    // your own setup note per exercise

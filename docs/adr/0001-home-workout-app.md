@@ -123,7 +123,7 @@ Each exercise records: id, name, slot, ladder and rung, equipment, muscles, reps
 
 | Setup | Contents |
 |---|---|
-| **Home** | One adjustable dumbbell, long bands, rings on a door anchor (used at an incline), sturdy chair or bench, kitchen counter |
+| **Home** (first place) | What you tick during first-time setup |
 | **Travel** | Nothing |
 
 Setups are editable. Getting a pull-up bar later means ticking a box, which unlocks its ladder. The catalogue includes bar exercises from the start. Door-anchored rings and freely hanging rings are separate options, because a door only suits leaning exercises, not dips or pull-ups.
@@ -168,6 +168,7 @@ Follow projector and pomodoro: **plain HTML, CSS and JavaScript, no framework, n
 | `store.js` | The only code that touches localStorage |
 | `catalog.js` | Exercise catalogue and descriptions |
 | `themes.js` | Colour schemes |
+| `pictos.js` | Pictograms for movements and equipment |
 | `tests.js`, `tests.html` | Engine tests, run in Node or the browser |
 | `manifest.json`, `sw.js` | Home-screen install and offline use |
 
@@ -189,9 +190,11 @@ Safari can delete a site's stored data after seven days of browser use without a
 
 Seven colour schemes in `themes.js`, chosen in Settings. The default is Volt (black, lime, pink); projector's muted olive look remains as an option. In the other six, the whole screen has one colour while working and another while resting, so the phase is visible from a distance. Tests require at least 4.5:1 contrast for text in every scheme.
 
-First-time setup shows one card per movement with a slider from easier to harder. The name and description change as you slide, and only versions that fit the current place's equipment appear.
+First-time setup first asks for the name and equipment of your main place, then shows one card per movement with a slider from easier to harder. The name and description change as you slide, and only versions that fit the current place's equipment appear.
 
 After a workout, each exercise shows an arrow for what changes next time (up, same or down), plus a comparison with the last time when sets and weight match. Level-ups are highlighted. Past workouts show the same.
+
+Pictograms mark the movement groups and equipment. They are our own line drawings in the current text colour, one per group rather than per exercise, and always stand next to a name.
 
 Every exercise has a plain description behind an info button, wherever it is named.
 

@@ -18,6 +18,7 @@ Open the [app](https://moltaire.github.io/workout/) on a phone and add it to the
 | `engine.js` | Planning, progression, running a workout |
 | `catalog.js` | Exercises, ladders, cues, sources |
 | `themes.js` | Colour schemes |
+| `pictos.js` | Pictograms for movements and equipment |
 | `store.js` | Saving, backup and import |
 | `sw.js` | Offline support |
 
