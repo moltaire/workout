@@ -189,6 +189,8 @@ Safari can delete a site's stored data after seven days of browser use without a
 
 Seven colour schemes in `themes.js`, chosen in Settings. The default is Volt (black, lime, pink); projector's muted olive look remains as an option. In the other six, the whole screen has one colour while working and another while resting, so the phase is visible from a distance. Tests require at least 4.5:1 contrast for text in every scheme.
 
+First-time setup shows one card per movement with a slider from easier to harder. The name and description change as you slide, and only versions that fit the current place's equipment appear.
+
 After a workout, each exercise shows an arrow for what changes next time (up, same or down), plus a comparison with the last time when sets and weight match. Level-ups are highlighted. Past workouts show the same.
 
 Every exercise has a plain description behind an info button, wherever it is named.

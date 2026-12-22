@@ -3,7 +3,7 @@
 
    Releasing: raise V here and every ?v= in index.html together (tests.js checks this).
    Versioned addresses stop a new page from ever loading an old script. */
-const V = 3;
+const V = 4;
 const CACHE = 'workout-v' + V;
 const FILES = ['./', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   ...['catalog.js', 'engine.js', 'themes.js', 'store.js'].map(f => `${f}?v=${V}`)];

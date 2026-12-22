@@ -99,6 +99,15 @@ nav button[aria-current=page] { color: var(--main); font-weight: 600; }
 @keyframes pop { from { opacity: 0; transform: translateY(12px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes sink { from { opacity: 0; transform: translateY(-14px); } }
+.wiz { max-width: 520px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 20px); }
+.card { background: var(--card); border-radius: 20px; padding: 22px 16px 18px; }
+.how { margin: 10px 0 8px; min-height: 10.2em; }
+.nudge { flex: none; width: 48px; min-height: 48px; border-radius: 50%; background: var(--line); font-size: 24px; line-height: 1; }
+input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 48px; margin: 0; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--main) var(--p), var(--line) var(--p)); }
+input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--main) var(--p), var(--line) var(--p)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -12px; border-radius: 50%; background: var(--main); border: 5px solid var(--card); box-shadow: 0 0 0 2px var(--main); }
+input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--main); border: 5px solid var(--card); box-shadow: 0 0 0 2px var(--main); }
 .track { display: flex; gap: 4px; margin-top: 7px; }
 .track i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
 .track i.on { background: var(--main); }
@@ -116,10 +125,10 @@ a { color: var(--main); }
 <dialog id="sheet" aria-label="Options"></dialog>
 <dialog id="info" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=3"></script>
-<script src="engine.js?v=3"></script>
-<script src="themes.js?v=3"></script>
-<script src="store.js?v=3"></script>
+<script src="catalog.js?v=4"></script>
+<script src="engine.js?v=4"></script>
+<script src="themes.js?v=4"></script>
+<script src="store.js?v=4"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -140,7 +149,8 @@ const amount = (x, n) => `${n}${x.mode === 'hold' ? ' s' : ''}${x.sides ? ' / si
 const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const day = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const info = id => `<button class="info" data-act="info" data-v="${esc(id)}" aria-label="What is ${esc((EX[id] || MOVES[id]).name)}?"></button>`;
-const about = x => `<p style="margin-top:12px">${esc(HOW[x.id])}</p><p style="margin-top:10px"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.name + ' exercise how to')}" target="_blank" rel="noopener">Find a video on YouTube</a></p>`;
+const video = x => `https://www.youtube.com/results?search_query=${encodeURIComponent(x.name + ' exercise how to')}`;
+const about = x => `<p style="margin-top:12px">${esc(HOW[x.id])}</p><p style="margin-top:10px"><a href="${video(x)}" target="_blank" rel="noopener">Find a video on YouTube</a></p>`;
 const srcLinks = x => x.src.map(s => (Array.isArray(s) ? s : CATALOG.SOURCES[s])).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('<br>');
 
 function openSheet(html) { sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
@@ -374,17 +384,47 @@ function sheetSetup(id) {
 
 /* ---------- first run ---------- */
 const picks = {};
+let card = 0;                       // 0 is the welcome card, then one card per movement
 const CHECK = ['pushup', 'ringRow', 'squat', 'hinge', 'front', 'side'];
+const possible = l => { const has = Engine.setupOf(state).has; return Engine.rungs(l).filter(x => x.needs.every(n => has.includes(n))); };
+const checks = () => CHECK.filter(l => possible(l).length);
+function picked(l) {
+  const list = possible(l), i = list.findIndex(x => x.id === picks[l]);
+  return i >= 0 ? i : Math.max(0, list.filter(x => x.rung <= Engine.startRung(l)).length - 1);
+}
+const question = x => (x.mode === 'hold' ? 'Can you hold this for about 20 seconds?' : `Can you do about 8 clean ones${x.sides && x.slot !== 'core' ? ' on each side' : ''}?`);
+
 function viewWelcome() {
-  const has = Engine.setupOf(state).has;
-  return `<h1>Where do you start?</h1><p class="dim" style="margin-top:6px">For each one, pick the hardest version you can do about 8 times with clean form, or hold for 20 seconds. Tap the i if you don’t know one. If unsure, go easier. The app adjusts, and you can change this any time.</p>
-    <p class="label">Where are you right now?</p>${seg('setup', Object.entries(state.setups).map(([id, x]) => [id, x.name]), state.settings.setup)}
-    ${CHECK.filter(l => Engine.rungs(l).some(x => x.needs.every(n => has.includes(n)))).map(l => {
-      const cur = picks[l] || Engine.rungs(l)[Engine.startRung(l)].id;
-      return `<h2>${esc(CATALOG.LADDERS[l].name)}</h2><div class="list">${Engine.rungs(l).filter(x => x.needs.every(n => has.includes(n))).map(x => `<div class="duo"><label><input type="radio" name="${l}" data-act="pick" data-l="${l}" value="${x.id}" ${x.id === cur ? 'checked' : ''}><span class="grow">${esc(x.name)}</span></label>${info(x.id)}</div>`).join('')}</div>`;
-    }).join('')}
-    <p class="note" style="margin-top:24px">This is a training plan, not medical advice. Stop if something hurts.</p>
-    <div style="margin-top:20px">${btn('ready', 'Show my first workout', 'go')}</div>`;
+  const all = checks(), l = all[card - 1];
+  if (!l) return `<div class="wiz"><div class="mid"><h1>Let’s find your level</h1>
+      <p style="margin-top:12px">${all.length} movements, one card each. Slide to the hardest version you can do with clean form.</p>
+      <p class="dim" style="margin-top:12px">If unsure, go easier. The app adjusts after every workout, and you can change your levels any time.</p>
+      <p class="label" style="margin-top:28px">Where are you right now?</p>${seg('setup', Object.entries(state.setups).map(([id, x]) => [id, x.name]), state.settings.setup)}
+      <p class="dim sm" style="margin-top:8px">${Engine.setupOf(state).has.map(h => esc(CATALOG.EQUIPMENT[h])).join(', ') || 'No equipment'}</p></div>
+      <p class="note" style="margin-bottom:16px">This is a training plan, not medical advice. Stop if something hurts.</p>
+      ${btn('card', 'Let’s go', 'go', 'data-v="1"')}</div>`;
+  const list = possible(l), i = picked(l), x = list[i], last = card === all.length;
+  return `<div class="wiz"><div class="track" role="img" aria-label="Card ${card} of ${all.length}">${all.map((_, n) => `<i class="${n < card ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="mid"><div class="card">
+      <p class="dim">${SLOT[x.slot]}: ${esc(CATALOG.LADDERS[l].name.toLowerCase())}</p>
+      <h1 id="wname" style="margin-top:4px">${esc(x.name)}</h1>
+      <p id="whow" class="how">${esc(HOW[x.id])}</p>
+      <p><a id="wvid" href="${video(x)}" target="_blank" rel="noopener">Find a video on YouTube</a></p>
+      <div class="row" style="margin-top:20px;gap:8px"><button class="nudge" data-act="nudge" data-v="-1" aria-label="Easier">−</button>
+        <input type="range" id="slide" data-l="${l}" min="0" max="${list.length - 1}" step="1" value="${i}" aria-label="Difficulty" aria-valuetext="${esc(x.name)}" style="--p:${fill(i, list)}">
+        <button class="nudge" data-act="nudge" data-v="1" aria-label="Harder">+</button></div>
+      <div class="row dim sm" style="justify-content:space-between;padding:0 56px"><span>Easier</span><span>Harder</span></div>
+    </div><p id="wask" style="margin-top:20px;text-align:center">${question(x)}</p></div>
+    <div class="row"><button class="btn" data-act="card" data-v="${card - 1}" style="width:auto;flex:none;padding:13px 22px">Back</button>${last ? btn('ready', 'Show my first workout', 'go') : btn('card', 'Next', 'go', `data-v="${card + 1}"`)}</div></div>`;
+}
+const fill = (i, list) => `${list.length > 1 ? i / (list.length - 1) * 100 : 100}%`;
+
+// Updates the card in place, so dragging is never interrupted.
+function slideTo(l, i) {
+  const list = possible(l), n = Math.min(list.length - 1, Math.max(0, i)), x = list[n], s = $('#slide');
+  picks[l] = x.id;
+  s.value = n; s.style.setProperty('--p', fill(n, list)); s.setAttribute('aria-valuetext', x.name);
+  $('#wname').textContent = x.name; $('#whow').textContent = HOW[x.id]; $('#wvid').href = video(x); $('#wask').textContent = question(x);
 }
 
 /* ---------- render ---------- */
@@ -401,7 +441,7 @@ function render() {
   paint();
   let html, where;
   if (state.active) { html = viewPlay(); where = 'play' + state.active.i; }
-  else if (!state.ready) { html = `<div class="page">${viewWelcome()}</div>`; where = 'welcome'; }
+  else if (!state.ready) { html = viewWelcome(); where = 'welcome' + card; }
   else if (saved) { html = `<div class="page">${viewSaved()}</div>`; where = 'saved'; }
   else {
     const V = { today: viewToday, progress: viewProgress, settings: viewSettings };
@@ -509,8 +549,9 @@ const ACT = {
   reset2: () => { state = Store.defaults(); tab = 'today'; closeSheet(); },
   import2: () => { state = incoming; incoming = null; closeSheet(); },
 
-  pick: (d, el) => { picks[d.l] = el.value; },
-  ready: () => { for (const l in picks) state.overrides.push({ at: now(), ex: picks[l] }); state.ready = true; },
+  card: d => { card = +d.v; },
+  nudge: d => { const s = $('#slide'); slideTo(s.dataset.l, +s.value + +d.v); },
+  ready: () => { for (const l of checks()) state.overrides.push({ at: now(), ex: possible(l)[picked(l)].id }); state.ready = true; card = 0; for (const l in picks) delete picks[l]; },
 };
 
 let incoming = null;
@@ -523,7 +564,7 @@ $('#file').addEventListener('change', async e => {
   } catch { openSheet(`<h1>That didn’t work</h1><p style="margin:8px 0 20px">This file is not a workout backup. Nothing was changed.</p>${btn('close', 'OK')}`); }
 });
 
-const STAY = ['pick', 'equip'];             // keep the page as it is; the control already shows the change
+const STAY = ['nudge', 'equip'];             // keep the page as it is; the control already shows the change
 async function act(el) {
   const name = el.dataset.act;
   await ACT[name](el.dataset, el);
@@ -533,6 +574,7 @@ async function act(el) {
 document.addEventListener('click', e => { const el = e.target.closest('button[data-act]'); if (el) { if (state.active) wakeAudio(); act(el); } });
 document.addEventListener('change', e => { if (e.target.matches('input[data-act]')) act(e.target); });
 document.addEventListener('input', e => {
+  if (e.target.id === 'slide') slideTo(e.target.dataset.l, +e.target.value);
   if (e.target.id === 'spot') { state.spots[e.target.dataset.v] = e.target.value.trim(); save(); }
   if (e.target.id === 'sname') { state.setups[e.target.dataset.v].name = e.target.value.trim() || 'Setup'; save(); } });
 sheet.addEventListener('close', render);
