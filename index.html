@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Workout</title>
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#240a22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Workout">
@@ -14,7 +14,7 @@
 <style>
 :root {
   /* colours come from themes.js */
-  --bg: #0a0a0a; --text: #fff;
+  --bg: #240a22; --text: #fff3e6;
   --radius: 12px; --small: 8px; --t: .15s;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -145,11 +145,11 @@ a { color: var(--main); }
 <dialog id="sheet" aria-label="Options"></dialog>
 <dialog id="info" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=12"></script>
-<script src="engine.js?v=12"></script>
-<script src="themes.js?v=12"></script>
-<script src="pictos.js?v=12"></script>
-<script src="store.js?v=12"></script>
+<script src="catalog.js?v=13"></script>
+<script src="engine.js?v=13"></script>
+<script src="themes.js?v=13"></script>
+<script src="pictos.js?v=13"></script>
+<script src="store.js?v=13"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -482,7 +482,7 @@ function slideTo(l, i) {
 /* ---------- render ---------- */
 let shown = '';
 function paint() {
-  const t = state.active ? Engine.step(state.active).t : '', id = THEMES[state.settings.theme] ? state.settings.theme : 'volt';
+  const t = state.active ? Engine.step(state.active).t : '', id = THEMES[state.settings.theme] ? state.settings.theme : DEFAULT_THEME;
   const phase = ['warm', 'set', 'fin'].includes(t) ? 'work' : ['rest', 'gap'].includes(t) ? 'rest' : '';
   const c = themeColours(id, phase), root = document.documentElement;
   for (const k in c) root.style.setProperty('--' + k, c[k]);
