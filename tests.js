@@ -218,6 +218,8 @@ const RESULTS = [];
 if (typeof module !== 'undefined') {
   const { PICTOS } = require('./pictos.js'), C = require('./catalog.js'), bare = [...Object.keys(C.LADDERS), ...Object.keys(C.EQUIPMENT)].filter(k => !PICTOS[k]);
   RESULTS.push([!bare.length, 'every movement group and piece of equipment has a pictogram', bare.join(', ')]);
+  const known = new Set([...Object.keys(C.LADDERS), ...Object.keys(C.EQUIPMENT), ...Object.values(C.STRENGTH).flat().map(x => x.id)]), stray = Object.keys(PICTOS).filter(k => !known.has(k));
+  RESULTS.push([!stray.length, 'every pictogram belongs to something', stray.join(', ')]);
   // Release check, Node only: page and offline worker must agree on files and version.
   const fs = require('fs'), read = f => fs.readFileSync(__dirname + '/' + f, 'utf8');
   const v = read('sw.js').match(/const V = (\d+)/)[1], page = [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).sort();

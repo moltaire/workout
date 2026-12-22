@@ -154,11 +154,11 @@ a { color: var(--main); }
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=20"></script>
-<script src="engine.js?v=20"></script>
-<script src="themes.js?v=20"></script>
-<script src="pictos.js?v=20"></script>
-<script src="store.js?v=20"></script>
+<script src="catalog.js?v=23"></script>
+<script src="engine.js?v=23"></script>
+<script src="themes.js?v=23"></script>
+<script src="pictos.js?v=23"></script>
+<script src="store.js?v=23"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -224,7 +224,7 @@ let heldByInfo = false;
 function openInfo(id) {
   const x = EX[id] || MOVES[id], w = state.active;
   if (w && w.timer && w.timer.left == null && ['warm', 'fin'].includes(Engine.step(w).t)) { Engine.pause(w, now()); heldByInfo = true; }
-  infoBox.innerHTML = `${picto(x.ladder, 64)}<h1>${esc(x.name)}</h1>${about(x)}${cues(x)}<div style="margin-top:20px">${btn('closeinfo', 'Got it', 'go')}</div>`;
+  infoBox.innerHTML = `${picto(pictoOf(x), 64)}<h1>${esc(x.name)}</h1>${about(x)}${cues(x)}<div style="margin-top:20px">${btn('closeinfo', 'Got it', 'go')}</div>`;
   if (!infoBox.open) infoBox.showModal();
   calm(infoBox);
   infoBox.scrollTop = 0;
@@ -306,7 +306,7 @@ function viewToday() {
     ${p.items.length ? `<div style="margin-top:12px">${btn('start', 'Start', 'go')}</div>` : ''}
     <h2>About ${Math.round(p.est / 60)} minutes</h2>
     <div class="list">
-      ${p.items.map((i, k) => { const x = EX[i.ex]; return `<button data-act="planned" data-v="${k}">${picto(x.ladder)}<span class="grow">${esc(x.name)}<br><span class="dim sm">${esc(i.note || SLOT[x.slot])}</span></span><span class="num">${i.planned} × ${amount(x, i.target)}</span></button>`; }).join('')}
+      ${p.items.map((i, k) => { const x = EX[i.ex]; return `<button data-act="planned" data-v="${k}">${picto(pictoOf(x))}<span class="grow">${esc(x.name)}<br><span class="dim sm">${esc(i.note || SLOT[x.slot])}</span></span><span class="num">${i.planned} × ${amount(x, i.target)}</span></button>`; }).join('')}
       ${p.fin ? `<div><span class="grow">Finisher<br><span class="dim sm">${p.moves.map(m => esc(MOVES[m].name)).join(', ')}</span></span><span class="num">${p.fin} min</span></div>` : ''}
     </div>
     ${notes(warn)}`;
@@ -350,7 +350,7 @@ function nextId(w) {
   return !s || s.t === 'wrap' ? null : s.t === 'set' ? w.items[s.item].ex : s.id;
 }
 
-const practiceList = w => `<div class="list" style="margin-top:16px">${Engine.practice(w).map(({ x, n, how }) => `<div class="duo"><div>${picto(x.ladder)}<span class="grow">${esc(x.name)}<br><span class="dim sm">${n} ${x.mode === 'hold' ? 'seconds' : 'reps'}${x.sides ? ' per side' : ''}${how ? `, ${how}` : ''}</span></span></div>${info(x.id)}</div>`).join('')}</div>`;
+const practiceList = w => `<div class="list" style="margin-top:16px">${Engine.practice(w).map(({ x, n, how }) => `<div class="duo"><div>${picto(pictoOf(x))}<span class="grow">${esc(x.name)}<br><span class="dim sm">${n} ${x.mode === 'hold' ? 'seconds' : 'reps'}${x.sides ? ' per side' : ''}${how ? `, ${how}` : ''}</span></span></div>${info(x.id)}</div>`).join('')}</div>`;
 
 const effortAsk = w => Engine.askEffort(w).map(k => `<div style="margin-top:20px"><p>${esc(EX[w.items[k].ex].name)}: ${EX[w.items[k].ex].mode === 'hold' ? 'could you have held longer?' : 'how many more could you have done?'}</p>
   <div class="trio">${EFFORT[EX[w.items[k].ex].mode === 'hold' ? 'hold' : 'reps'].map((t, e) => btn('effort', t, '', `data-k="${k}" data-v="${e}" aria-pressed="false"`)).join('')}</div></div>`).join('');
@@ -378,7 +378,7 @@ function viewPlay() {
   } else if (s.t === 'set') {
     const i = w.items[s.item], x = EX[i.ex], isHold = x.mode === 'hold', going = hold && !hold.ready;
     mid = `<p class="dim">Set ${i.sets.length + 1} of ${i.planned}</p><div class="titled"><h1>${esc(x.name)}</h1>${info(x.id)}</div>
-      <p class="dim sm" style="margin-top:10px">${going ? 'Time' : 'Goal'}</p><div class="row"><div class="grow"><span class="big" id="clock">${going ? 0 : i.target}</span> <span class="unit">${isHold ? (x.sides ? 'sec' : 'seconds') : 'reps'}${x.sides ? (hold ? `, side ${hold.side}` : ' per side') : ''}</span></div>${picto(x.ladder, 72)}</div>${cues(x)}
+      <p class="dim sm" style="margin-top:10px">${going ? 'Time' : 'Goal'}</p><div class="row"><div class="grow"><span class="big" id="clock">${going ? 0 : i.target}</span> <span class="unit">${isHold ? (x.sides ? 'sec' : 'seconds') : 'reps'}${x.sides ? (hold ? `, side ${hold.side}` : ' per side') : ''}</span></div>${picto(pictoOf(x), 72)}</div>${cues(x)}
       ${x.needs.length ? `<button data-act="spot" data-v="${x.id}" class="note" style="margin-top:16px;text-align:left">${state.spots[x.id] ? `Your note: ${esc(state.spots[x.id])}` : 'Add a note'}</button>` : ''}`;
     foot = `${x.kg ? `<div class="step thin"><button data-act="kg" data-v="-1" aria-label="Less weight">−</button><b>${i.kg ? `${i.kg} kg` : 'Set your weight'}</b><button data-act="kg" data-v="1" aria-label="More weight">+</button></div>` : ''}
       ${isHold ? btn('hold', going ? 'Stop' : hold ? 'Start side 2' : 'Start timer', '', 'style="margin-bottom:10px"') : ''}
@@ -430,7 +430,7 @@ function viewProgress() {
     <h2>Your levels</h2><p class="dim sm">You move up as you get stronger. Tap to change a level.</p>
     ${Object.keys(SLOT).filter(slot => ladders.some(([, l]) => l.slot === slot)).map(slot => `<p class="label">${SLOT[slot]}</p><div class="list">${ladders.filter(([, l]) => l.slot === slot).map(([id, l]) => {
       const r = Engine.rungs(id), cur = P.ladder[id].rung, lacks = !can(id);
-      return `<button data-act="level" data-v="${id}">${picto(id)}<span class="grow">${esc(r[cur].name)}<br><span class="dim sm">${esc(l.name)}, step ${cur + 1} of ${r.length}. ${lacks ? 'Needs other equipment' : r[cur + 1] ? `Next: ${esc(r[cur + 1].name.toLowerCase())}` : 'Top step'}</span><span class="track" aria-hidden="true">${r.map((_, i) => `<i class="${i <= cur ? 'on' : ''}"></i>`).join('')}</span></span></button>`;
+      return `<button data-act="level" data-v="${id}">${picto(pictoOf(r[cur]))}<span class="grow">${esc(r[cur].name)}<br><span class="dim sm">${esc(l.name)}, step ${cur + 1} of ${r.length}. ${lacks ? 'Needs other equipment' : r[cur + 1] ? `Next: ${esc(r[cur + 1].name.toLowerCase())}` : 'Top step'}</span><span class="track" aria-hidden="true">${r.map((_, i) => `<i class="${i <= cur ? 'on' : ''}"></i>`).join('')}</span></span></button>`;
     }).join('')}</div>`).join('')}
     ${loads.length ? `<h2>With resistance</h2><div class="list">${loads.map(x => `<div><span class="grow">${esc(x.name)}</span><span class="num">${P.ex[x.id].kg ? `${P.ex[x.id].kg} kg, ` : ''}${amount(x, P.ex[x.id].target)}</span></div>`).join('')}</div>` : ''}
     <h2>Workouts</h2>
@@ -513,7 +513,7 @@ function viewWelcome() {
   const list = possible(l), i = picked(l), x = list[i], last = card === all.length + 2;
   return `<div class="wiz">${track}
     <div class="mid"><div class="card">
-      <div class="row" style="gap:14px"><div class="disc">${picto(l, 64)}</div><div class="grow"><p class="dim sm">${SLOT[x.slot]}: ${esc(CATALOG.LADDERS[l].name.toLowerCase())}</p>
+      <div class="row" style="gap:14px"><div class="disc" id="wpic">${picto(pictoOf(x), 64)}</div><div class="grow"><p class="dim sm">${SLOT[x.slot]}: ${esc(CATALOG.LADDERS[l].name.toLowerCase())}</p>
       <h1 id="wname" class="wname">${esc(x.name)}</h1></div></div>
       <p id="whow" class="how">${esc(HOW[x.id])}</p>
       <p><a id="wvid" href="${video(x)}" target="_blank" rel="noopener">Watch on YouTube</a></p>
@@ -531,7 +531,7 @@ function slideTo(l, i) {
   const list = possible(l), n = Math.min(list.length - 1, Math.max(0, i)), x = list[n], s = $('#slide');
   picks[l] = x.id;
   s.value = n; s.style.setProperty('--p', fill(n, list)); s.setAttribute('aria-valuetext', x.name);
-  $('#wname').textContent = x.name; $('#whow').textContent = HOW[x.id]; $('#wvid').href = video(x); $('#wask').textContent = question(x);
+  $('#wname').textContent = x.name; $('#wpic').innerHTML = picto(pictoOf(x), 64); $('#whow').textContent = HOW[x.id]; $('#wvid').href = video(x); $('#wask').textContent = question(x);
 }
 
 /* ---------- render ---------- */
