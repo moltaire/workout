@@ -27,6 +27,7 @@ h2 { font-size: 17px; margin: 28px 0 10px; }
 button, select, input { font: inherit; color: inherit; }
 button { touch-action: manipulation; cursor: pointer; border: 0; background: none; min-height: 44px; }
 :focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+dialog:focus { outline: none; }
 .dim { color: var(--dim); }
 .sm { font-size: 14px; }
 .page { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 96px); }
@@ -150,14 +151,14 @@ a { color: var(--main); }
 </head>
 <body>
 <main id="app"></main>
-<dialog id="sheet" aria-label="Options"></dialog>
-<dialog id="info" aria-label="About this exercise"></dialog>
+<dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
+<dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=19"></script>
-<script src="engine.js?v=19"></script>
-<script src="themes.js?v=19"></script>
-<script src="pictos.js?v=19"></script>
-<script src="store.js?v=19"></script>
+<script src="catalog.js?v=20"></script>
+<script src="engine.js?v=20"></script>
+<script src="themes.js?v=20"></script>
+<script src="pictos.js?v=20"></script>
+<script src="store.js?v=20"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -211,7 +212,9 @@ function sheetInstall() {
     <div class="stack">${state.log.length ? btn('export', 'Export a backup') : ''}${btn('close', 'Got it', 'go')}</div>`);
 }
 
-function openSheet(html) { sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+// Browsers focus the first link or button in a panel, which draws a box around it. Focus the panel itself, unless there is text to type.
+const calm = d => { if (!d.contains(document.activeElement) || !document.activeElement.matches('input[type=text]')) d.focus({ preventScroll: true }); };
+function openSheet(html) { sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); calm(sheet); sheet.scrollTop = 0; }
 function closeSheet() { if (sheet.open) sheet.close(); }
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
 
@@ -223,6 +226,7 @@ function openInfo(id) {
   if (w && w.timer && w.timer.left == null && ['warm', 'fin'].includes(Engine.step(w).t)) { Engine.pause(w, now()); heldByInfo = true; }
   infoBox.innerHTML = `${picto(x.ladder, 64)}<h1>${esc(x.name)}</h1>${about(x)}${cues(x)}<div style="margin-top:20px">${btn('closeinfo', 'Got it', 'go')}</div>`;
   if (!infoBox.open) infoBox.showModal();
+  calm(infoBox);
   infoBox.scrollTop = 0;
 }
 infoBox.addEventListener('click', e => { if (e.target === infoBox) infoBox.close(); });
