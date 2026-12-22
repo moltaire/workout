@@ -192,6 +192,8 @@ Seven colour schemes in `themes.js`, chosen in Settings. The default is Heatwave
 
 First-time setup starts with the colour scheme, then asks for the name and equipment of your main place, then shows one card per movement with a slider from easier to harder. The name and description change as you slide, and only versions that fit the current place's equipment appear.
 
+On iPhone and iPad, the app explains how to add it to the home screen: on the first screen before setup, as a tip on Today that can be hidden, and in Settings. The home screen app has its own storage, separate from Safari, so installing first avoids doing the setup twice. Inside the installed app and on other devices, none of this shows.
+
 On Today, the current place is one row with its equipment as pictograms. Tapping it opens a list of all places plus "Add a place", so any number of places fits. A new place is only created when saved, and is then selected.
 
 After a workout, each exercise shows an arrow for what changes next time (up, same or down), plus a comparison with the last time when sets and weight match. Level-ups are highlighted. Past workouts show the same.

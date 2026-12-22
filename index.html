@@ -69,6 +69,10 @@ nav button[aria-current=page] { color: var(--main); font-weight: 600; }
 .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 16px 0; }
 .big { font-size: 84px; line-height: 1; font-weight: 650; letter-spacing: -.04em; }
 .unit { font-size: 20px; color: var(--dim); }
+.steps { margin: 16px 0; padding-left: 22px; }
+.steps li { margin: 10px 0; padding-left: 4px; }
+.tip { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 4px 4px 4px 14px; border-radius: var(--radius); background: var(--card); }
+.tip button { color: var(--main); font-weight: 600; padding: 0 10px; }
 .cues { margin: 16px 0 0; padding-left: 20px; }
 .cues li { margin: 5px 0; }
 .step { display: flex; align-items: center; justify-content: space-between; background: var(--card); border-radius: var(--radius); padding: 4px; margin-bottom: 10px; }
@@ -145,11 +149,11 @@ a { color: var(--main); }
 <dialog id="sheet" aria-label="Options"></dialog>
 <dialog id="info" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=14"></script>
-<script src="engine.js?v=14"></script>
-<script src="themes.js?v=14"></script>
-<script src="pictos.js?v=14"></script>
-<script src="store.js?v=14"></script>
+<script src="catalog.js?v=15"></script>
+<script src="engine.js?v=15"></script>
+<script src="themes.js?v=15"></script>
+<script src="pictos.js?v=15"></script>
+<script src="store.js?v=15"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -183,6 +187,24 @@ const info = id => `<button class="info" data-act="info" data-v="${esc(id)}" ari
 const video = x => `https://www.youtube.com/results?search_query=${encodeURIComponent(x.name + ' exercise how to')}`;
 const about = x => `<p style="margin-top:12px">${esc(HOW[x.id])}</p><p style="margin-top:10px"><a href="${video(x)}" target="_blank" rel="noopener">Find a video on YouTube</a></p>`;
 const srcLinks = x => x.src.map(s => (Array.isArray(s) ? s : CATALOG.SOURCES[s])).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('<br>');
+
+/* ---------- installing on iPhone and iPad ---------- */
+// Safari has no install prompt, so we explain it. iPads call themselves Macs, but Macs have no touch screen.
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const canInstall = () => isIOS() && !installed();
+const shareIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>';
+function sheetInstall() {
+  const steps = [
+    ...(state.log.length ? ['Export a backup first, with the button below. The home screen app starts empty and can’t see what you saved here.'] : []),
+    `Tap Share ${shareIcon} in your browser. If you don’t see it, tap ••• first.`,
+    'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>. If there is a switch called Open as Web App, leave it on.',
+    `Open Workout from your home screen${state.log.length ? ', go through the setup, then import the backup in Settings' : state.ready ? ' and do the setup there' : ' and set it up there'}.`];
+  openSheet(`<h1>Add to your home screen</h1><p class="dim" style="margin-top:6px">It opens full screen and works offline. Your workouts are safer too: Safari may delete them if you don’t visit for a week.</p>
+    <ol class="steps">${steps.map(t => `<li>${t}</li>`).join('')}</ol>
+    <p class="dim sm" style="margin-bottom:16px">Opened this from another app, such as a chat? Open ${esc((location.host + location.pathname).replace(/\/(index\.html)?$/, ''))} in Safari first.</p>
+    <div class="stack">${state.log.length ? btn('export', 'Export a backup') : ''}${btn('close', 'Got it', 'go')}</div>`);
+}
 
 function openSheet(html) { sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 function closeSheet() { if (sheet.open) sheet.close(); }
@@ -247,6 +269,7 @@ function viewToday() {
   const lastSave = state.lastBackup || (state.log[0] && state.log[0].end);
   if (state.log.length >= 3 && now() - lastSave > 30 * 86400000) warn.push('Your last backup is over a month old. You can export one in Settings.');
   return `<h1>Today</h1><p class="dim" style="margin-top:4px">${hello}</p>
+    ${canInstall() && s.installTip ? `<div class="tip"><span class="grow sm">Works best from your home screen</span><button data-act="install">Show me</button><button data-act="noinstall" class="dim" aria-label="Hide this tip">✕</button></div>` : ''}
     <p class="label">Where are you?</p>${placePicker()}
     <p class="label">How long, in minutes?</p>${seg('length', Engine.LENGTHS.map(l => [l, l]), s.length)}
     <h2>About ${Math.round(p.est / 60)} minutes</h2>
@@ -411,6 +434,7 @@ function viewSettings() {
     <h2>Equipment</h2><div class="list">${Object.entries(state.setups).map(([id, x]) => `<button data-act="editsetup" data-v="${esc(id)}"><span class="grow">${esc(x.name)}<br><span class="dim sm">${x.has.map(h => esc(CATALOG.EQUIPMENT[h])).join(', ') || 'Nothing'}</span></span></button>`).join('')}<button data-act="addsetup" style="color:var(--main)">Add a place</button></div>
     ${state.paused.length ? `<h2>Paused because of pain</h2><div class="list">${back(state.paused, 'unpause')}</div><p class="dim sm" style="margin-top:8px">If something keeps hurting, have it looked at.</p>` : ''}
     ${state.vetoes.length ? `<h2>Never show</h2><div class="list">${back(state.vetoes, 'unveto')}</div>` : ''}
+    ${canInstall() ? `<h2>App</h2>${btn('install', 'Add to your home screen')}` : ''}
     <h2>Your data</h2><p class="dim sm" style="margin-bottom:10px">Everything stays on this device. ${state.lastBackup ? `Last backup: ${day(state.lastBackup)}.` : 'No backup yet.'}</p>
     <div class="stack">${btn('export', 'Export a backup')}${btn('import', 'Import a backup')}${btn('reset', 'Delete everything', 'quiet warn')}</div>`;
 }
@@ -441,7 +465,7 @@ function viewWelcome() {
       <p style="margin-top:12px">First your colours and your equipment. Then a few movements: slide to the hardest version you can do with clean form.</p>
       <p class="dim" style="margin-top:12px">If unsure, go easier. The app adjusts after every workout, and you can change everything later.</p></div>
       <p class="note" style="margin-bottom:16px">This is a training plan, not medical advice. Stop if something hurts.</p>
-      ${btn('card', 'Let’s go', 'go', 'data-v="1"')}</div>`;
+      ${canInstall() ? `<p style="margin-bottom:10px">On iPhone and iPad, add the app to your home screen <b>before</b> you set it up. It keeps its own data there.</p>${btn('install', 'Show me how', 'go')}${btn('card', 'Continue in the browser', 'quiet', 'data-v="1"')}` : btn('card', 'Let’s go', 'go', 'data-v="1"')}</div>`;
   const all = checks(), l = all[card - 3], place = state.settings.setup;
   const track = `<div class="track" role="img" aria-label="Card ${card} of ${all.length + 2}">${[0, 0, ...all].map((_, n) => `<i class="${n < card ? 'on' : ''}"></i>`).join('')}</div>`;
   const back = `<button class="btn" data-act="card" data-v="${card - 1}" style="width:auto;flex:none;padding:13px 22px">Back</button>`;
@@ -522,6 +546,8 @@ function endHold() {
 const ACT = {
   tab: d => { tab = d.v; placesOpen = false; },
   close: closeSheet,
+  install: sheetInstall,
+  noinstall: () => { state.settings.installTip = false; },
   info: d => openInfo(d.v),
   closeinfo: () => infoBox.close(),
   home: () => { saved = null; tab = 'today'; },

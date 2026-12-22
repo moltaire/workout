@@ -6,7 +6,7 @@ const Store = (() => {
   const defaults = () => ({
     v: VERSION,
     ready: false,                 // first-run check done
-    settings: { length: 20, finisher: true, jumps: true, sound: true, setup: 'home', kgStep: 2, theme: DEFAULT_THEME },
+    settings: { length: 20, finisher: true, jumps: true, sound: true, setup: 'home', kgStep: 2, theme: DEFAULT_THEME, installTip: true },
     // first run asks what you have at home, so it starts empty
     setups: { ...JSON.parse(JSON.stringify(CATALOG.SETUPS)), home: { name: CATALOG.SETUPS.home.name, has: [] } },
     vetoes: [], paused: [],
@@ -42,7 +42,7 @@ const Store = (() => {
     }
     out.settings = {
       length: [15, 20, 30, 40].includes(s.length) ? s.length : 20,
-      finisher: s.finisher !== false, jumps: s.jumps !== false, sound: s.sound !== false,
+      finisher: s.finisher !== false, jumps: s.jumps !== false, sound: s.sound !== false, installTip: s.installTip !== false,
       setup: out.setups[s.setup] ? s.setup : Object.keys(out.setups)[0],
       theme: Object.keys(THEMES).includes(s.theme) ? s.theme : DEFAULT_THEME,
       kgStep: num(s.kgStep, 2) > 0 ? num(s.kgStep, 2) : 2,
