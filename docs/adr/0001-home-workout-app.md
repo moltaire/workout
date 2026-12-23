@@ -201,6 +201,10 @@ Today says "Ready to go": the place and length share one row, Start comes right 
 
 The place shows its equipment as pictograms. Tapping it opens a list of all places plus "Add a place", so any number of places fits. A new place is only created when saved, and is then selected.
 
+Every timer signals its end twice: with sound, and visually, by a pulsing number in the last 3 seconds and a flash at zero. iPhones silence web audio on mute. Playing through mute would mean acting as a media app, which would probably pause the user's music, so we chose the visual signal instead. Vibration is not available to web apps on iPhone.
+
+Music must keep playing during a workout. An optional, experimental voice (off by default) uses the phone's built-in speech and announces the next step when a timer ends. WebKit's source puts speech on a separate, mixable audio session, but that change is recent (November 2026) and older versions may pause the music. Whether speech is audible on mute is unconfirmed. Both need a check on a real iPhone, which is why switching it on plays a sample.
+
 After a workout, each exercise shows an arrow for what changes next time (up, same or down), plus a comparison with the last time when sets and weight match. Level-ups are highlighted. Past workouts show the same.
 
 Pictograms mark the movement groups and equipment. They are our own line drawings in the current text colour, one per group rather than per exercise, and always stand next to a name.

@@ -73,6 +73,9 @@ nav button[aria-current=page] { color: var(--main); font-weight: 600; }
 .bar i { display: block; height: 100%; background: var(--main); }
 .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 16px 0; }
 .big { font-size: 84px; line-height: 1; font-weight: 650; letter-spacing: -.04em; }
+#clock { transform-origin: left center; }
+span#clock { display: inline-block; }
+#flash { position: fixed; inset: 0; background: var(--flash); opacity: 0; pointer-events: none; z-index: 5; }
 .unit { font-size: 20px; color: var(--dim); }
 .steps { margin: 16px 0; padding-left: 22px; }
 .steps li { margin: 10px 0; padding-left: 4px; }
@@ -106,10 +109,23 @@ nav button[aria-current=page] { color: var(--main); font-weight: 600; }
   .pop .badge.up i, .level .arrow { animation: rise .5s cubic-bezier(.2, 1.6, .4, 1) backwards; animation-delay: calc(var(--n) * 90ms + 200ms); }
   .pop .badge.down i { animation: sink .5s ease-out backwards; animation-delay: calc(var(--n) * 90ms + 200ms); }
 }
-@media (prefers-reduced-motion: no-preference) { .tick { stroke-dasharray: 1; animation: draw .45s .35s ease-out backwards; } }
+/* The checkmark is uncovered by a window sliding right while its content slides left by the same amount. Only transforms and
+   opacity move, so the phone never has to redraw anything. Both need the same timing, or the mark wobbles. */
+.check { position: relative; width: 148px; height: 148px; }
+.check > * { position: absolute; inset: 0; }
+.disc-bg { border-radius: 50%; background: var(--main); }
+.wipe { overflow: hidden; }
+.wipe svg { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .disc-bg { animation: grow .45s cubic-bezier(.2, 1.3, .4, 1) backwards; will-change: transform, opacity; }
+  .wipe { animation: open .5s .3s ease-in-out backwards; will-change: transform; }
+  .wipe svg { animation: hold .5s .3s ease-in-out backwards; will-change: transform; }
+}
 .still *, .still { animation: none !important; }
 .done { min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 180px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes grow { from { opacity: 0; transform: scale(.6); } }
+@keyframes open { from { transform: translateX(-100%); } }
+@keyframes hold { from { transform: translateX(100%); } }
 @keyframes pop { from { opacity: 0; transform: translateY(12px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes sink { from { opacity: 0; transform: translateY(-14px); } }
@@ -155,14 +171,15 @@ a { color: var(--main); }
 </head>
 <body>
 <main id="app"></main>
+<div id="flash" aria-hidden="true"></div>
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=25"></script>
-<script src="engine.js?v=25"></script>
-<script src="themes.js?v=25"></script>
-<script src="pictos.js?v=25"></script>
-<script src="store.js?v=25"></script>
+<script src="catalog.js?v=26"></script>
+<script src="engine.js?v=26"></script>
+<script src="themes.js?v=26"></script>
+<script src="pictos.js?v=26"></script>
+<script src="store.js?v=26"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -250,6 +267,29 @@ function beep(f = 880, len = .18) {
   o.frequency.value = f; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
 }
+// A short announcement when a timer runs out by itself, because then nobody is looking. The iPhone decides how it mixes with music.
+let voiceReady = false, line = null;
+function say(text) {
+  if (!state.settings.voice || !window.speechSynthesis || !text) return;
+  if (speechSynthesis.speaking) speechSynthesis.cancel();
+  line = new SpeechSynthesisUtterance(text);          // kept in a variable, or some browsers drop it mid-sentence
+  line.lang = 'en-US';
+  speechSynthesis.speak(line);
+}
+function spoken(w) {
+  const s = Engine.step(w);
+  if (s.t === 'warm' || s.t === 'fin') return MOVES[s.id].name;
+  if (s.t === 'gap') return 'Rest';
+  if (s.t !== 'set') return 'Done';
+  const i = w.items[s.item], x = EX[i.ex], last = Engine.isLast(i);
+  return `${x.name}. ${last ? 'Last set. ' : ''}${i.target} ${last ? 'or more ' : ''}${x.mode === 'hold' ? 'seconds' : 'reps'}${x.sides ? ', each side' : ''}.`;
+}
+// The same signals for the eye, because phones are often on mute: the number pulses at 3, 2 and 1, the screen flashes at zero.
+const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function pulse(el) {
+  if (!calmMotion.matches) el.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
+}
+const flash = () => $('#flash').animate([{ opacity: .9 }, { opacity: 0 }], { duration: 600, easing: 'ease-out' });
 async function keepAwake() {
   if (!state.active || document.visibilityState !== 'visible' || !navigator.wakeLock || (lock && !lock.released)) return;
   try { lock = await navigator.wakeLock.request('screen'); if (!state.active) letSleep(); } catch { /* not supported or low battery */ }
@@ -290,10 +330,10 @@ function viewDone() {
   const today = state.log.filter(x => new Date(x.end).toDateString() === new Date(now()).toDateString()), list = today.length ? today : state.log.slice(-1);
   const mins = list.reduce((n, x) => n + Math.max(1, Math.round((x.end - x.start) / 60000)), 0);
   const ups = Engine.review(state, list[list.length - 1]).filter(r => r.change.dir > 0).length;
-  return `<div class="done"><div class="pop" style="--n:0"><svg width="148" height="148" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="66" fill="var(--main)"/><path class="tick" pathLength="1" d="M38 68l19 19 37-41" fill="none" stroke="var(--on)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <h1 class="pop" style="--n:2;margin-top:24px;font-size:30px">Done for today</h1>
-    <p class="dim pop" style="--n:3;margin-top:6px">${minutes(mins)}${ups ? `, ${ups} going up` : ''}</p>
-    <p class="pop" style="--n:4;margin-top:20px">Enjoy your rest.</p>
+  return `<div class="done"><div class="check" aria-hidden="true"><div class="disc-bg"></div><div class="wipe"><svg width="148" height="148" viewBox="0 0 132 132"><path d="M38 68l19 19 37-41" fill="none" stroke="var(--on)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+    <h1 class="pop" style="--n:7;margin-top:24px;font-size:30px">Done for today</h1>
+    <p class="dim pop" style="--n:8;margin-top:6px">${minutes(mins)}${ups ? `, ${ups} going up` : ''}</p>
+    <p class="pop" style="--n:9;margin-top:20px">Enjoy your rest.</p>
     ${notes(dataNotes())}</div>${btn('again', 'Train again', 'quiet')}`;
 }
 
@@ -483,7 +523,8 @@ function viewSettings() {
     <h2>Workout</h2><div class="list">
       ${check('toggle', 'finisher', 'Finisher', s.finisher, 'A short, fast circuit at the end. Not in 15-minute workouts.')}
       ${check('toggle', 'jumps', 'Jumping exercises', s.jumps, 'Turn off if you have neighbours below or sore knees')}
-      ${check('toggle', 'sound', 'Sounds', s.sound)}</div>
+      ${check('toggle', 'sound', 'Sounds', s.sound, 'Off when your phone is on mute')}
+      ${check('toggle', 'voice', 'Voice (experimental)', s.voice, 'Says what’s next when a timer ends. May pause your music, so try it with some playing.')}</div>
     <p class="label">Weight steps (kg)</p>${seg('kgstep', [0.5, 1, 2, 2.5, 4, 5].map(x => [x, x]), s.kgStep)}
     <h2>Equipment</h2><div class="list">${Object.entries(state.setups).map(([id, x]) => `<button data-act="editsetup" data-v="${esc(id)}"><span class="grow">${esc(x.name)}<br><span class="dim sm">${x.has.map(h => esc(CATALOG.EQUIPMENT[h])).join(', ') || 'No equipment'}</span></span></button>`).join('')}<button data-act="addsetup" style="color:var(--main)">Add a place</button></div>
     ${state.paused.length ? `<h2>Paused (pain)</h2><div class="list">${back(state.paused, 'unpause')}</div><p class="dim sm" style="margin-top:8px">If it keeps hurting, get it checked.</p>` : ''}
@@ -491,7 +532,8 @@ function viewSettings() {
     ${canInstall() ? `<h2>App</h2>${btn('install', 'Add to your home screen')}` : ''}
     <h2>Your data</h2><p class="dim sm" style="margin-bottom:10px">Your data stays on this device. ${state.lastBackup ? `Last backup: ${day(state.lastBackup)}.` : 'No backup yet.'}</p>
     <div class="stack">${btn('export', 'Export a backup')}${btn('import', 'Import a backup')}${btn('reset', 'Delete everything', 'quiet warn')}</div>
-    <p class="dim sm" style="margin-top:24px;text-align:center">Version ${VERSION}</p>`;
+    <p class="dim sm" style="margin-top:24px;text-align:center">Version ${VERSION}</p>
+    <div id="update">${updateNote()}</div>`;
 }
 
 function sheetSetup(id) {
@@ -557,6 +599,20 @@ function slideTo(l, i) {
   $('#wname').textContent = x.name; $('#wpic').innerHTML = picto(pictoOf(x), 64); $('#whow').textContent = HOW[x.id]; $('#wvid').href = video(x); $('#wask').textContent = question(x);
 }
 
+/* ---------- updates ---------- */
+// The live sw.js names the newest release. Asked for each time Settings opens; offline, nothing changes.
+let newest = 0;
+const updateNote = () => newest > +VERSION
+  ? `<p class="sm" style="margin:12px 0;text-align:center">Version ${newest} is available. Your data stays.</p>${btn('update', 'Update now')}`
+  : '<p class="dim sm" style="margin-top:4px;text-align:center">To update, close the app completely and open it again. Your data stays.</p>';
+async function checkUpdate() {
+  try {
+    const m = /const V = (\d+)/.exec(await (await fetch('sw.js', { cache: 'no-store' })).text());
+    newest = m ? +m[1] : 0;
+  } catch { return; }
+  const el = $('#update'); if (el) el.innerHTML = updateNote();
+}
+
 /* ---------- render ---------- */
 // Two sliders, drawn like the pictograms: thick lines and round dots.
 const settingsIcon = '<svg width="28" height="28" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" aria-hidden="true"><path d="M8 21H56M8 43H56"/><circle cx="42" cy="21" r="7.5" fill="currentColor" stroke="none"/><circle cx="22" cy="43" r="7.5" fill="currentColor" stroke="none"/></svg>';
@@ -566,6 +622,9 @@ function paint() {
   const phase = ['warm', 'set', 'fin'].includes(t) ? 'work' : ['rest', 'gap'].includes(t) ? 'rest' : '';
   const c = themeColours(id, phase), root = document.documentElement;
   for (const k in c) root.style.setProperty('--' + k, c[k]);
+  // Flash white, or black where the screen is too bright for white to show.
+  const lum = [1, 3, 5].reduce((n, i, k) => n + (parseInt(c.bg.slice(i, i + 2), 16) / 255) ** 2.2 * [.2126, .7152, .0722][k], 0);
+  root.style.setProperty('--flash', lum > .4 ? '#000' : '#fff');
   root.style.colorScheme = THEMES[id].light ? 'light' : 'dark';
   document.querySelector('meta[name=theme-color]').content = c.bg;
 }
@@ -602,7 +661,8 @@ function endHold() {
 
 const ACT = {
   tab: d => { tab = d.v; picker = ''; },
-  settings: () => { if (tab === 'settings') tab = cameFrom; else { cameFrom = tab; tab = 'settings'; } picker = ''; },
+  settings: () => { if (tab === 'settings') tab = cameFrom; else { cameFrom = tab; tab = 'settings'; checkUpdate(); } picker = ''; },
+  update: () => { save(); location.reload(); },
   close: closeSheet,
   install: sheetInstall,
   noinstall: () => { state.settings.installTip = false; },
@@ -615,7 +675,7 @@ const ACT = {
   length: d => { state.settings.length = +d.v; picker = ''; },
   theme: d => { state.settings.theme = d.v; },
   kgstep: d => { state.settings.kgStep = +d.v; },
-  toggle: (d, el) => { state.settings[d.v] = el.checked; },
+  toggle: (d, el) => { state.settings[d.v] = el.checked; if (d.v === 'voice' && el.checked) { voiceReady = true; say('Push-up. 10 reps.'); } },
 
   planned: d => sheetPlanned(+d.v),
   swaplist: d => sheetSwap(+d.v, d.from),
@@ -715,7 +775,9 @@ async function act(el) {
   save();
   if (!STAY.includes(name)) render();
 }
-document.addEventListener('click', e => { const el = e.target.closest('button[data-act]'); if (el) { if (state.active) wakeAudio(); act(el); } });
+document.addEventListener('click', e => { const el = e.target.closest('button[data-act]'); if (el) { if (state.active) wakeAudio(); act(el);
+  // iPhones only allow speech after it was once started by a tap, so the first tap in a workout says where you are.
+  if (state.active && state.settings.voice && !voiceReady) { voiceReady = true; if (Engine.step(state.active).t !== 'rest') say(spoken(state.active)); else say('Rest'); } } });
 document.addEventListener('change', e => { if (e.target.matches('input[data-act]')) act(e.target); });
 document.addEventListener('input', e => {
   if (e.target.id === 'slide') slideTo(e.target.dataset.l, +e.target.value);
@@ -727,19 +789,19 @@ let lastSecond = null;
 setInterval(() => {
   const w = state.active;
   if (!w) return;
-  if (Engine.tick(w, now())) { beep(1040, .35); save(); render(); return; }
+  if (Engine.tick(w, now())) { beep(1040, .35); save(); render(); flash(); say(spoken(w)); return; }
   const c = $('#clock');
   if (w.timer && c) {
     const l = Engine.left(w, now()), s = Math.ceil(l / 1000);
     c.textContent = clock(l);
-    if (s !== lastSecond && w.timer.left == null && s <= 3 && s > 0) beep(660, .1);
+    if (s !== lastSecond && w.timer.left == null && s <= 3 && s > 0) { beep(660, .1); pulse(c); }
     lastSecond = s;
   } else if (hold && !hold.ready && c) {
     const v = holdView(w.items[Engine.step(w).item]);
     c.textContent = v.text; $('#tlabel').textContent = v.label;
-    if (v.left !== lastSecond && v.left <= 3 && v.left > 0) beep(660, .1);
+    if (v.left !== lastSecond && v.left <= 3 && v.left > 0) { beep(660, .1); pulse(c); }
     lastSecond = v.left;
-    if (!hold.beeped && v.left <= 0) { hold.beeped = true; beep(1040, .35); }
+    if (!hold.beeped && v.left <= 0) { hold.beeped = true; beep(1040, .35); flash(); say('Goal reached'); }
   }
 }, 200);
 
