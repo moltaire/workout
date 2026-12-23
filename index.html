@@ -65,6 +65,8 @@ dialog:focus { outline: none; }
 
 nav { position: fixed; inset: auto 0 0; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 nav div { max-width: 520px; margin: auto; display: flex; }
+.demo { padding: 9px 20px; text-align: center; font-size: 14px; background: var(--card); }
+.page:has(+ nav .demo) { padding-bottom: calc(env(safe-area-inset-bottom) + 134px); }
 nav button { flex: 1; min-height: 56px; color: var(--dim); }
 nav button[aria-current=page] { color: var(--main); font-weight: 600; }
 
@@ -160,6 +162,17 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 .track { display: flex; gap: 4px; margin-top: 7px; }
 .track i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
 .track i.on { background: var(--main); }
+/* Weekly sets: one block per set. The gap after the 4th marks the least that brings progress. */
+.blocks { display: flex; gap: 3px; margin-top: 7px; }
+.blocks i { flex: 1; height: 9px; border-radius: 3px; background: var(--line); }
+.blocks i:nth-child(4) { margin-right: 7px; }
+.blocks i.on { background: var(--main); }
+.blocks i.on:nth-child(n+5) { background: var(--grow); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
+.key i { display: inline-block; width: 12px; height: 9px; border-radius: 3px; margin-right: 7px; background: var(--main); }
+.key span + span i { background: var(--grow); }
+@media (prefers-reduced-motion: no-preference) { .blocks i.on { animation: block .3s ease-out backwards; animation-delay: calc(var(--n) * 40ms); } }
+@keyframes block { from { opacity: 0; transform: scaleX(.2); } }
 
 dialog { border: 0; color: var(--text); background: var(--sheet); border-radius: 18px 18px 0 0; margin: auto auto 0; width: 100%; max-width: 520px; max-height: 88dvh; overflow: auto; padding: 22px 20px calc(env(safe-area-inset-bottom) + 20px); }
 dialog::backdrop { background: rgba(0,0,0,.55); }
@@ -175,11 +188,12 @@ a { color: var(--main); }
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=27"></script>
-<script src="engine.js?v=27"></script>
-<script src="themes.js?v=27"></script>
-<script src="pictos.js?v=27"></script>
-<script src="store.js?v=27"></script>
+<script src="catalog.js?v=28"></script>
+<script src="engine.js?v=28"></script>
+<script src="themes.js?v=28"></script>
+<script src="pictos.js?v=28"></script>
+<script src="store.js?v=28"></script>
+<script src="demo.js?v=28"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -187,8 +201,9 @@ const VERSION = new URL($('script[src*="?v="]').src).searchParams.get('v');   //
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SLOT = { push: 'Push', pull: 'Pull', legs: 'Legs', core: 'Core' };
 
-let state = Store.load(), tab = 'today', cameFrom = 'today', saved = null, value = null, valueAt = null, hold = null, saveFailed = false;
-const save = () => { saveFailed = !Store.save(state); };
+const DEMO = new URLSearchParams(location.search).has('demo');   // example data, never saved
+let state = DEMO ? demoState(Store.defaults(), Date.now()) : Store.load(), tab = 'today', cameFrom = 'today', saved = null, value = null, valueAt = null, hold = null, saveFailed = false;
+const save = () => { if (!DEMO) saveFailed = !Store.save(state); };
 const now = () => Date.now();
 
 /* ---------- small helpers ---------- */
@@ -486,8 +501,8 @@ function viewProgress() {
   const loads = Object.values(EX).filter(x => x.load && P.ex[x.id] && P.ex[x.id].last);
   return `<h1>Progress</h1>
     <h2>Sets in the last 7 days</h2>
-    <div class="list">${Object.keys(SLOT).map(k => `<div>${picto(SLOT_PICTO[k], 30)}<span class="grow">${SLOT[k]}</span><span class="num">${wk[k]}</span></div>`).join('')}</div>
-    <p class="dim sm" style="margin-top:8px">Aim for at least 4 each. Around 10 is better for building muscle.</p>
+    <div class="list">${Object.keys(SLOT).map(k => `<div>${picto(SLOT_PICTO[k], 30)}<span class="grow">${SLOT[k]}<span class="blocks" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i ${i < wk[k] ? 'class="on"' : ''} style="--n:${i}"></i>`).join('')}</span></span><span class="num" style="min-width:20px;text-align:right">${wk[k]}</span></div>`).join('')}</div>
+    <p class="dim sm key"><span><i aria-hidden="true"></i>Enough to progress: 4</span><span><i aria-hidden="true"></i>More muscle: up to 10</span></p>
     ${!has.includes('bar') && !has.includes('bandDoor') ? '<p class="note" style="margin-top:12px">To train pulling from overhead, you’d need a bar or a band anchored above you.</p>' : ''}
     <h2>Your levels</h2><p class="dim sm">You move up as you get stronger. Tap to change a level.</p>
     ${Object.keys(SLOT).filter(slot => ladders.some(([, l]) => l.slot === slot)).map(slot => `<p class="label">${SLOT[slot]}</p><div class="list">${ladders.filter(([, l]) => l.slot === slot).map(([id, l]) => {
@@ -636,7 +651,7 @@ function render() {
   else if (saved) { html = `<div class="page">${viewSaved()}</div>`; where = 'saved'; }
   else {
     const V = { today: viewToday, progress: viewProgress, settings: viewSettings };
-    html = `<div class="page"><button class="gear" data-act="settings" aria-label="Settings" aria-expanded="${tab === 'settings'}">${settingsIcon}</button>${V[tab]()}</div><nav><div>${[['today', 'Today'], ['progress', 'Progress']].map(([t, n]) => `<button data-act="tab" data-v="${t}" ${t === tab ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div></nav>`;
+    html = `<div class="page"><button class="gear" data-act="settings" aria-label="Settings" aria-expanded="${tab === 'settings'}">${settingsIcon}</button>${V[tab]()}</div><nav>${DEMO ? '<p class="demo">Demo, nothing is saved. <a href="./">Open the real app</a></p>' : ''}<div>${[['today', 'Today'], ['progress', 'Progress']].map(([t, n]) => `<button data-act="tab" data-v="${t}" ${t === tab ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div></nav>`;
     where = tab === 'today' && doneToday() ? 'done' : tab;
   }
   const f = document.activeElement, key = f && app.contains(f) && f.dataset.act ? [f.dataset.act, f.dataset.v, f.dataset.k] : null;

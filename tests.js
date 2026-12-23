@@ -199,6 +199,21 @@ const RESULTS = [];
     }
   });
 
+  for (const id in TH) test(`${TH[id].name}: set blocks stand out (3:1)`, () => {
+    const c = tc(id, '');
+    for (const k of ['main', 'grow']) ok(ratio(c[k], c.card) >= 3, `${k} ${ratio(c[k], c.card).toFixed(1)}`);
+  });
+
+  /* demo */
+  const demo = typeof demoState !== 'undefined' ? demoState : require('./demo.js').demoState;
+  test('demo: a believable month of workouts', () => {
+    const s = demo({ ...S(), settings: { ...S().settings } }, T0);
+    ok(s.log.length >= 12 && s.log.every(x => x.complete), 'incomplete workouts');
+    ok(s.log.every((x, i) => x.end < T0 && (!i || x.start > s.log[i - 1].end)), 'out of order');
+    ok(Object.values(E.weekSets(s, T0)).every(n => n >= 4), 'a thin week');
+    ok(Object.values(E.progress(s).ladder).some(l => l.rung > 0), 'no progress');
+  });
+
   /* running */
   test('only the last set is open-ended', () => {
     const w = E.start(E.plan(S(), T0), T0, 'a'), seen = []; let n = T0;

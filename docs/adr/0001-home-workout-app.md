@@ -215,7 +215,7 @@ Three main screens, plus Settings:
 
 1. **Today:** the next session, its length, the current setup, and one Start button
 2. **Workout:** one exercise at a time, large target and timer, buttons reachable by thumb
-3. **Progress:** weekly sets, ladders and recent sessions
+3. **Progress:** sets in the last 7 days as blocks (the first 4 are enough to progress, up to 10 builds more muscle), ladders and recent sessions
 
 No streaks, badges, feeds or accounts.
 
