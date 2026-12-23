@@ -193,12 +193,12 @@ a { color: var(--main); }
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=32"></script>
-<script src="engine.js?v=32"></script>
-<script src="themes.js?v=32"></script>
-<script src="pictos.js?v=32"></script>
-<script src="store.js?v=32"></script>
-<script src="demo.js?v=32"></script>
+<script src="catalog.js?v=33"></script>
+<script src="engine.js?v=33"></script>
+<script src="themes.js?v=33"></script>
+<script src="pictos.js?v=33"></script>
+<script src="store.js?v=33"></script>
+<script src="demo.js?v=33"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -506,7 +506,9 @@ function viewSaved() {
 function viewProgress() {
   const P = Engine.progress(state), wk = Engine.weekSets(state, now()), has = Engine.setupOf(state).has;
   const can = id => Engine.rungs(id).some(x => x.needs.every(n => has.includes(n)));
-  const ladders = Object.entries(CATALOG.LADDERS).filter(([id, l]) => !l.load && !l.stopgap && (can(id) || P.ladder[id].last));
+  const all = Object.entries(CATALOG.LADDERS);
+  const needed = l => !l.stopgap || !all.some(([id, o]) => o.slot === l.slot && !o.stopgap && can(id));   // a stopgap shows when there is nothing better, or once trained
+  const ladders = all.filter(([id, l]) => !l.load && (P.ladder[id].last || (can(id) && needed(l))));
   const loads = Object.values(EX).filter(x => x.load && P.ex[x.id] && P.ex[x.id].last);
   return `<h1>Progress</h1>
     <h2>Sets in the last 7 days</h2>
@@ -518,7 +520,7 @@ function viewProgress() {
       const r = Engine.rungs(id), cur = P.ladder[id].rung, lacks = !can(id);
       return `<button data-act="level" data-v="${id}">${picto(pictoOf(r[cur]))}<span class="grow">${esc(r[cur].name)}<br><span class="dim sm">${esc(l.name)}, step ${cur + 1} of ${r.length}. ${lacks ? 'Needs other equipment' : r[cur + 1] ? `Next: ${esc(r[cur + 1].name.toLowerCase())}` : 'Top step'}</span><span class="track" aria-hidden="true">${r.map((_, i) => `<i class="${i <= cur ? 'on' : ''}"></i>`).join('')}</span></span></button>`;
     }).join('')}</div>`).join('')}
-    ${loads.length ? `<h2>With resistance</h2><div class="list">${loads.map(x => `<div><span class="grow">${esc(x.name)}</span><span class="num">${P.ex[x.id].kg ? `${P.ex[x.id].kg} kg, ` : ''}${amount(x, P.ex[x.id].target)}</span></div>`).join('')}</div>` : ''}
+    ${loads.length ? `<h2>With resistance</h2><div class="list">${loads.map(x => `<div><span class="grow">${esc(x.name)}<br><span class="dim sm">${SLOT[x.slot]}</span></span><span class="num">${P.ex[x.id].kg ? `${P.ex[x.id].kg} kg, ` : ''}${amount(x, P.ex[x.id].target)}</span></div>`).join('')}</div>` : ''}
     <h2>Workouts</h2>
     ${state.log.length ? `<div class="list">${state.log.slice().reverse().slice(0, 30).map(s => `<button data-act="session" data-v="${esc(s.id)}"><span class="grow">${day(s.end)}</span><span class="num">${s.items.reduce((n, i) => n + i.sets.length, 0)} sets, ${Math.max(1, Math.round((s.end - s.start) / 60000))} min</span></button>`).join('')}</div>` : '<p class="dim">No workouts yet.</p>'}`;
 }

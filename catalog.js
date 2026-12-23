@@ -57,7 +57,7 @@ const LADDERS = {
   pullup:    { slot: 'pull',  name: 'Pull-ups',            main: true },
   dbRow:     { slot: 'pull',  name: 'Dumbbell rows',       load: true },
   bandPull:  { slot: 'pull',  name: 'Band pulls',       load: true },
-  floorPull: { slot: 'pull',  name: 'Floor pulls (stopgap)', stopgap: true },
+  floorPull: { slot: 'pull',  name: 'Floor pulls', stopgap: true },
   squat:     { slot: 'legs',  pattern: 'squat', name: 'Squats', main: true },
   dbSquat:   { slot: 'legs',  pattern: 'squat', name: 'Weighted squats', load: true },
   hinge:     { slot: 'legs',  pattern: 'hinge', name: 'Hip bridges and leg curls', main: true },

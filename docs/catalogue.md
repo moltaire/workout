@@ -96,7 +96,7 @@ These take turns. You progress by adding resistance, not by moving down the tabl
 | 2 | **Band pull-apart** | band | 10–20 | Stand and hold the band in front of your chest with straight arms. Move your hands apart until the band touches your chest, then return slowly. | Arms straight at chest height. Pull the band apart to your chest. Keep your shoulders away from your ears. | [free-exercise-db: Band Pull Apart](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Band_Pull_Apart.json) |
 | 3 | **Kneeling band pulldown** | band + band door anchor | 10–20 | Fix the band at the top of a door and kneel below it. With your arms up, pull your elbows down to your sides, then let them rise slowly. The closest thing to a pull-up without a bar. | Anchor at the top of a shut, latched door. Kneel and pull your elbows to your ribs. Straighten your arms fully at the top. | *convention* |
 
-### Floor pulls (stopgap)
+### Floor pulls
 
 | # | Exercise | Needs | Target | How it works | Cues | Source |
 |---|---|---|---|---|---|---|
