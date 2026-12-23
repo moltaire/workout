@@ -128,7 +128,7 @@ span#clock { display: inline-block; }
   .wipe { animation: open .5s .3s ease-in-out backwards; will-change: transform; }
   .wipe svg { animation: hold .5s .3s ease-in-out backwards; will-change: transform; }
 }
-.still *, .still { animation: none !important; }
+.still *, .still *::before, .still { animation: none !important; }
 .done { min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 180px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 @keyframes grow { from { opacity: 0; transform: scale(.6); } }
 @keyframes open { from { transform: translateX(-100%); } }
@@ -169,15 +169,15 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 .track i.on { background: var(--main); }
 /* Weekly sets: one block per set. The gap after the 4th marks the least that brings progress. */
 .blocks { display: flex; gap: 3px; margin-top: 7px; }
-.blocks i { flex: 1; height: 9px; border-radius: 3px; background: var(--line); }
+.blocks i { flex: 1; height: 9px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .blocks i:nth-child(4) { margin-right: 7px; }
-.blocks i.on { background: var(--main); }
-.blocks i.on:nth-child(n+5) { background: var(--grow); }
+.blocks i.on::before { content: ''; display: block; height: 100%; background: var(--main); }
+.blocks i.on:nth-child(n+5)::before { background: var(--grow); }
 .key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 10px; }
 .key i { display: inline-block; width: 12px; height: 9px; border-radius: 3px; margin-right: 6px; background: var(--main); }
 .key span + span i { background: var(--grow); }
-@media (prefers-reduced-motion: no-preference) { .blocks i.on { animation: block .3s ease-out backwards; animation-delay: calc(var(--n) * 40ms); } }
-@keyframes block { from { opacity: 0; transform: scaleX(.2); } }
+@media (prefers-reduced-motion: no-preference) { .blocks i.on::before { animation: fill 80ms linear backwards; animation-delay: calc(150ms + var(--n) * 80ms); } }   /* each block starts when the one before is full */
+@keyframes fill { from { transform: translateX(-101%); } }
 
 dialog { border: 0; color: var(--text); background: var(--sheet); border-radius: 18px 18px 0 0; margin: auto auto 0; width: 100%; max-width: 520px; max-height: 88dvh; overflow: auto; padding: 22px 20px calc(env(safe-area-inset-bottom) + 20px); }
 dialog::backdrop { background: rgba(0,0,0,.55); }
@@ -193,12 +193,12 @@ a { color: var(--main); }
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=31"></script>
-<script src="engine.js?v=31"></script>
-<script src="themes.js?v=31"></script>
-<script src="pictos.js?v=31"></script>
-<script src="store.js?v=31"></script>
-<script src="demo.js?v=31"></script>
+<script src="catalog.js?v=32"></script>
+<script src="engine.js?v=32"></script>
+<script src="themes.js?v=32"></script>
+<script src="pictos.js?v=32"></script>
+<script src="store.js?v=32"></script>
+<script src="demo.js?v=32"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
