@@ -161,7 +161,7 @@ const STRENGTH = {
     { id: 'split-squat', name: 'Split squat', sides: true, range: [8, 15], work: 65, basis: 'convention', src: ['aceBulgarian'],
       muscles: ['quads', 'glutes'], cues: ['Long stance, feet stay put', 'Drop your back knee straight down', 'Push through your front foot'] },
     { id: 'bulgarian-split-squat', name: 'Bulgarian split squat', needs: ['chair'], sides: true, work: 60, basis: 'guide', src: ['aceBulgarian'],
-      muscles: ['quads', 'glutes'], cues: ['Back foot on the chair', 'Lower straight down under control', 'Hold the dumbbell to add weight'] },
+      muscles: ['quads', 'glutes'], cues: ['Back foot on the chair', 'Lower straight down under control', 'Keep most of your weight on the front leg'] },
     { id: 'shrimp-squat', name: 'Shrimp squat', sides: true, range: [3, 8], work: 55, basis: 'convention', src: [],
       muscles: ['quads', 'glutes'], cues: ['Hold one foot behind you', 'Lower that knee softly to the floor', 'Use a wall for balance if needed'] },
     { id: 'pistol-squat', name: 'Pistol squat', sides: true, range: [3, 8], work: 55, basis: 'convention', src: [],

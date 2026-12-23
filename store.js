@@ -52,7 +52,7 @@ const Store = (() => {
     const seen = new Set();
     out.log = raw.log
       .filter(x => isObj(x) && Number.isFinite(x.start) && Number.isFinite(x.end) && Array.isArray(x.items) && !seen.has(x.id) && seen.add(x.id))
-      .map(x => ({ ...x, id: String(x.id), est: num(x.est, 0), fin: num(x.fin, 0), length: num(x.length, 0), items: x.items.map(cleanItem).filter(Boolean) }))
+      .map(x => ({ ...x, feel: isObj(x.feel) ? Object.fromEntries(Object.entries(x.feel).filter(([, f]) => [-1, 0, 1].includes(f))) : {}, id: String(x.id), est: num(x.est, 0), fin: num(x.fin, 0), length: num(x.length, 0), items: x.items.map(cleanItem).filter(Boolean) }))
       .sort((a, b) => a.end - b.end);
     return out;
   }

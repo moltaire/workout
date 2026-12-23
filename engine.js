@@ -25,6 +25,7 @@ const Engine = (() => {
   const stepOf = x => (x.mode === 'hold' ? 5 : 1);
 
   /* ---------- progression: replay the log ---------- */
+  const FAR = 1.25;             // this far past the top of the range, one session is proof enough to move up
   const fresh = x => ({ target: x.range[0], top: 0, low: 0, kg: null, last: 0, note: '' });
 
   function progress(state) {
@@ -60,15 +61,18 @@ const Engine = (() => {
     if (item.sets.length < 2) { s.note = 'Only one set, so nothing changes.'; return; }
 
     const [lo, hi] = x.range, t = item.target, step = stepOf(x);
-    const min = Math.min(...item.sets);
+    // Only the last set is open-ended, so it shows what you can do. Workouts from before that rule carry an
+    // answer to "how many more could you have done?" (0, 1-2, 3+), which is put on the same scale here.
+    const shown = item.sets[item.sets.length - 1] + ([-1, 0, 2][item.effort] || 0);
     const avg = item.sets.reduce((a, b) => a + b, 0) / item.sets.length;
-    const effort = item.effort == null ? 1 : item.effort;   // 0 = nothing left, 1 = one or two, 2 = three or more
     const unit = x.mode === 'hold' ? 's' : 'reps';
     const moved = () => { const d = s.target - t; if (d) s.change = { dir: Math.sign(d), label: `${d > 0 ? '+' : '−'}${Math.abs(d)} ${Math.abs(d) === 1 && unit === 'reps' ? 'rep' : unit}` }; };
 
-    if (min >= hi && effort >= 1) {
-      s.top++; s.low = 0; s.target = hi;
-      if (s.top >= 2) harder(P, x, s, item);
+    // The goal moves halfway to what the last set showed. Holds stay on multiples of 5.
+    const halfway = Math.min(hi, Math.max(t, lo, Math.round((t + shown) / 2 / step) * step));
+    if (shown >= hi) {
+      s.top++; s.low = 0; s.target = halfway;
+      if (s.top >= 2 || shown >= hi * FAR) harder(P, x, s, item);
       else { s.change = { dir: 0, label: 'Nearly' }; moved(); s.note = 'Do that again and you’ll move up.'; }
       return;
     }
@@ -80,14 +84,9 @@ const Engine = (() => {
       return;
     }
     s.low = 0;
-    if (min >= t && effort > 0) {
-      s.target = Math.min(hi, Math.max(min, t) + step * (effort === 2 ? 2 : 1));
-      s.note = `Up to ${s.target} ${unit}.`;
-      moved();
-    } else {
-      s.target = Math.min(hi, Math.max(lo, t));
-      s.note = min >= t ? 'That was all you had, so the goal stays.' : 'Not there yet, so the goal stays.';
-    }
+    s.target = shown > t ? halfway : Math.min(hi, Math.max(lo, t));
+    moved();
+    s.note = s.target > t ? `Up to ${s.target} ${unit}.` : shown >= t ? 'Go past the goal in the last set to move it up.' : 'Not there yet, so the goal stays.';
   }
 
   function harder(P, x, s, item) {
@@ -182,6 +181,16 @@ const Engine = (() => {
     };
   }
 
+  /* ---------- finisher: each exercise has its own work time, the rest fills up the minute ---------- */
+  const WORK = 40, MINUTE = 60;
+  const workAfter = (secs, feel) => Math.min(50, Math.max(20, secs + 10 * feel));   // feel: -1 too long, 0 good, 1 too short
+  function finWork(state) {
+    const out = {};
+    for (const s of [...state.log].sort((a, b) => a.end - b.end))
+      for (const id in s.feel || {}) if (MOVES[id]) out[id] = workAfter(out[id] || WORK, s.feel[id]);
+    return out;
+  }
+
   /* ---------- planning ---------- */
   const TEMPLATE = {   // rounds per pair; second list applies when the finisher is off
     15: { warm: 2, on: [3, 2],    off: [3, 2],    fin: 0 },
@@ -234,6 +243,8 @@ const Engine = (() => {
       const k = Math.min(fin > 4 ? 3 : 2, moves.length), start = state.log.length * k;
       for (let i = 0; i < k; i++) out.moves.push(moves[(start + i) % moves.length].id);
     } else out.fin = 0;
+    const secs = finWork(state);
+    out.work = Object.fromEntries(out.moves.map(id => [id, secs[id] || WORK]));
     out.stopgap = out.items.some(i => C.LADDERS[EX[i.ex].ladder].stopgap);
     return fit(out, length * 60, pace(state));
   }
@@ -281,7 +292,6 @@ const Engine = (() => {
   }
 
   /* ---------- running a workout ---------- */
-  const WORK = 40, GAP = 20;
 
   function start(p, now, id) {
     const steps = [];
@@ -292,12 +302,13 @@ const Engine = (() => {
       for (let r = 0; r < pair.rounds; r++)
         for (const i of pair.items) steps.push({ t: 'set', item: i }, { t: 'rest', after: i, dur: restFor(p, pair) });
     if (p.fin) for (let i = 0; i < p.fin; i++) {
-      steps.push({ t: 'fin', id: p.moves[i % p.moves.length], dur: WORK });
-      if (i < p.fin - 1) steps.push({ t: 'gap', dur: GAP });
+      const id = p.moves[i % p.moves.length], dur = (p.work && p.work[id]) || WORK;
+      steps.push({ t: 'fin', id, dur });
+      if (i < p.fin - 1) steps.push({ t: 'gap', dur: MINUTE - dur });
     }
     else if (steps.length && steps[steps.length - 1].t === 'rest') steps.pop();
     steps.push({ t: 'wrap' });
-    const w = { id, start: now, setup: p.setup, length: p.length, est: p.base, fin: p.fin, items: JSON.parse(JSON.stringify(p.items)), steps, i: -1, timer: null };
+    const w = { id, start: now, setup: p.setup, length: p.length, est: p.base, fin: p.fin, items: JSON.parse(JSON.stringify(p.items)), steps, i: -1, timer: null, feel: {} };
     return advance(w, now);
   }
 
@@ -350,13 +361,25 @@ const Engine = (() => {
     return advance(w, now);
   }
 
-  const setsAhead = (w, k) => w.steps.slice(w.i).some(s => s.t === 'set' && s.item === k);
-  // Items whose effort question is due now.
-  const askEffort = w => w.items.map((_, k) => k).filter(k => {
-    const it = w.items[k], s = step(w);
-    if (it.effort != null || it.status !== 'open' || !it.sets.length || setsAhead(w, k)) return false;
-    return s.t === 'wrap' || (s.t === 'rest' && s.after === k);
-  });
+  // The last set of an exercise is open-ended; the others stop at the goal.
+  const isLast = item => item.sets.length + 1 >= item.planned;
+
+  // Finisher exercises to ask about: the one just done, or at the end all that are still unanswered.
+  function askFin(w) {
+    const t = step(w).t, done = w.steps.slice(0, w.i).filter(s => s.t === 'fin').map(s => s.id), feel = w.feel || {};
+    const ids = t === 'gap' ? done.slice(-1) : t === 'wrap' ? [...new Set(done)] : [];
+    return ids.filter(id => feel[id] == null);
+  }
+  // Counts for the rounds still to come today, and for next time.
+  function setFeel(w, id, feel) {
+    w.feel = { ...w.feel, [id]: feel };
+    w.steps.forEach((s, i) => {
+      if (i <= w.i || s.t !== 'fin' || s.id !== id) return;
+      s.dur = workAfter(s.dur, feel);
+      if (w.steps[i + 1].t === 'gap') w.steps[i + 1].dur = MINUTE - s.dur;
+    });
+    return w;
+  }
 
   // status: 'skipped' or 'pain'
   function drop(w, k, status, now) {
@@ -384,7 +407,7 @@ const Engine = (() => {
     const items = w.items.map(i => ({ ...i, status: i.status === 'open' ? (i.sets.length ? 'done' : 'skipped') : i.status }));
     items.forEach(i => { delete i.note; });
     if (!items.some(i => i.sets.length) && !finished) return null;
-    return { id: w.id, start: w.start, end: now, setup: w.setup, length: w.length, est: w.est, complete: s.t === 'wrap', fin: finished, items };
+    return { id: w.id, start: w.start, end: now, setup: w.setup, length: w.length, est: w.est, complete: s.t === 'wrap', fin: finished, feel: w.feel || {}, items };
   }
 
   /* ---------- summaries ---------- */
@@ -413,6 +436,6 @@ const Engine = (() => {
     return n;
   }
 
-  return { EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, askEffort, drop, swap, finish, practice, review, daysSince, weekSets, usable, setupOf, pace };
+  return { EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, isLast, askFin, setFeel, finWork, drop, swap, finish, practice, review, daysSince, weekSets, usable, setupOf, pace };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

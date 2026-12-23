@@ -31,7 +31,7 @@ The app offers the *next* session, not "Tuesday's session". A missed day therefo
 
 Exercises are paired so that one muscle group rests while the other works: **push + pull**, then **legs + core**. A 2025 meta-analysis found that supersets shorten sessions without a detectable long-term cost to strength or muscle growth. Opposing-muscle pairs held up best, but supersets do feel harder [2].
 
-The finisher is a short circuit of easy, familiar exercises. It never affects strength progression, because fatigue would distort the signal.
+The finisher is a short circuit of easy, familiar exercises. It never affects strength progression, because fatigue would distort the signal. Each finisher exercise has its own work time (40 seconds to start, 20 to 50), and rest fills up the minute. After a round you can say it was too long or too short, which changes it by 10 seconds, today and next time.
 
 | Length | Warm-up | Push + pull | Legs + core | Extra pair | Finisher | Estimate |
 |---|---|---|---|---|---|---|
@@ -57,18 +57,21 @@ This meets the minimum of 4 weekly sets per muscle group suggested by a review o
 
 Each exercise sits on a **ladder** of increasingly hard variations, for example incline push-up → push-up → feet-elevated push-up → archer push-up.
 
-After each set you confirm the reps, prefilled with the target. After an exercise's last set you answer one question: *how many more could you have done?* **0 / 1–2 / 3+**
+**Only the last set of an exercise is open-ended.** In the earlier sets you stop at the goal. In the last one you go past it if you can, and stop with one or two good reps left, or when a hold loses its form. The screen says which kind of set it is. That one set replaces the earlier question "how many more could you have done?". Workouts logged with that question still count: the answer is converted to reps.
+
+After each set you confirm the reps, prefilled with the goal.
 
 | What happened | What the app does next time |
 |---|---|
-| Target reached, below the top of the range | One more rep per set, or two if you had 3+ left |
-| Target reached with nothing left, or missed | Same target again |
-| All sets at the top, with at least 1 in reserve, twice in a row | More resistance if available, otherwise the next rung |
+| Last set past the goal | The goal moves halfway to what you did |
+| Last set at the goal or below | Same goal again |
+| Last set at the top of the range, twice in a row | More resistance if available, otherwise the next rung |
+| Last set at least 25% past the top of the range | The same, right away |
 | Average below the bottom of the range, twice in a row | One rung or resistance step down |
 | 14 or more days since the last session | Same rung, start at the bottom of the range |
 | Marked as painful | Stop the exercise, offer a swap, and pause it until you re-enable it |
 
-Holds move in steps of 5 seconds. Dumbbell and band exercises gain resistance instead of changing rung, and their variations take turns.
+Hold goals are multiples of 5 seconds; what you held is logged to the second. The clock counts down to the goal, then counts bonus seconds. Dumbbell and band exercises gain resistance instead of changing rung, and their variations take turns.
 
 Within a slot, main ladders such as push-ups and ring rows get two sessions out of three. The third goes to a variation. That repeats exercises often enough to progress without becoming monotonous.
 
@@ -225,7 +228,7 @@ No streaks, badges, feeds or accounts.
 - **Good:** no subscription, account or server; every plan change is explainable; the engine can be tested without the interface.
 - **Cost:** curating the catalogue is the largest piece of non-code work, and its quality limits the app's.
 - **Cost:** until sync exists, each device has its own history.
-- **Risk:** progression relies on honest self-reported effort. Requiring two sessions in a row limits the effect of one odd day.
+- **Risk:** progression relies on an honest last set, stopped before form breaks down. Requiring two sessions in a row limits the effect of one odd day, except when you are far past the range.
 - **Limit:** this is not medical advice, and the pain option is not a diagnosis.
 
 ## Next steps

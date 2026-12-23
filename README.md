@@ -40,6 +40,6 @@ After editing `catalog.js`, this checks it and rebuilds the catalogue page:
 node tools/build-catalogue-doc.js
 ```
 
-Before publishing a change, raise `V` in `sw.js` and every `?v=` in `index.html` together. That keeps phones from mixing old and new files; the tests check that they match.
+Before publishing a change, raise `V` in `sw.js` and every `?v=` in `index.html` together. That keeps phones from mixing old and new files; the tests check that they match. Settings shows this number as the version. Tag the published commit with the same number, for example `v24`. Work happens on `main`; anything that takes several days gets its own branch.
 
 Not medical advice.
