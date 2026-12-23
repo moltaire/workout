@@ -25,7 +25,7 @@ To look around first, open the [demo](https://moltaire.github.io/workout/?demo).
 | `demo.js` | Example data for `?demo` |
 | `sw.js` | Offline support |
 
-Why it works this way: [ADR 0001](docs/adr/0001-home-workout-app.md). All exercises: [catalogue](docs/catalogue.md).
+Why it works this way: [ADR 0001](docs/adr/0001-home-workout-app.md). All exercises: [catalogue](docs/catalogue.md). Ideas for later: [backlog](docs/backlog.md).
 
 ## Develop
 

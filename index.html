@@ -192,12 +192,12 @@ a { color: var(--main); }
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=29"></script>
-<script src="engine.js?v=29"></script>
-<script src="themes.js?v=29"></script>
-<script src="pictos.js?v=29"></script>
-<script src="store.js?v=29"></script>
-<script src="demo.js?v=29"></script>
+<script src="catalog.js?v=30"></script>
+<script src="engine.js?v=30"></script>
+<script src="themes.js?v=30"></script>
+<script src="pictos.js?v=30"></script>
+<script src="store.js?v=30"></script>
+<script src="demo.js?v=30"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -316,11 +316,15 @@ async function keepAwake() {
 function letSleep() { if (lock) lock.release().catch(() => {}); lock = null; }
 
 /* ---------- today ---------- */
-const draftKey = () => JSON.stringify([state.settings.length, state.settings.finisher, state.settings.jumps, state.settings.setup, state.settings.kgStep, state.setups, state.vetoes, state.paused, state.overrides.length, state.log.length, state.log.length && state.log[state.log.length - 1].id, new Date().toDateString()]);
+const draftKey = () => JSON.stringify([VERSION, state.settings.length, state.settings.finisher, state.settings.jumps, state.settings.setup, state.settings.kgStep, state.setups, state.vetoes, state.paused, state.overrides.length, state.log.length, state.log.length && state.log[state.log.length - 1].id, new Date().toDateString()]);
+// "Train as usual" after a long break. Holds until the next workout is logged.
+const lastId = () => (state.log.length ? state.log[state.log.length - 1].id : '');
+const asUsual = () => !!(state.draft && state.draft.usual && state.draft.usual === lastId());
+function newDraft(usual) { state.draft = { key: draftKey(), usual: usual ? lastId() : '', plan: Engine.plan(state, now(), { usual }) }; save(); }
 function draft() {
   const key = draftKey(), d = state.draft;
   const good = d && d.key === key && d.plan.items.every(i => EX[i.ex]) && d.plan.moves.every(m => MOVES[m]);
-  if (!good) { state.draft = { key, plan: Engine.plan(state, now()) }; save(); }
+  if (!good) newDraft(asUsual());
   return state.draft.plan;
 }
 
@@ -359,11 +363,12 @@ function viewDone() {
 function viewToday() {
   if (doneToday()) return viewDone();
   const p = draft(), d = Engine.daysSince(state, now()), s = state.settings;
-  const hello = d == null ? 'Your first workout.' : d <= 0 ? 'Round two. Take it easy.' : d === 1 ? 'You trained yesterday. Rest day?' : d >= 14 ? `It’s been ${d} days, so we’ll ease back in.` : `Last workout ${d} days ago.`;
+  const hello = d == null ? 'Your first workout.' : d <= 0 ? 'Round two. Take it easy.' : d === 1 ? 'You trained yesterday. Rest day?' : p.light ? `It’s been ${Math.round(p.away / 7)} weeks, so today is a shorter${p.down ? ', easier' : ''} one.` : p.away >= 14 ? `It’s been ${p.away} days, so your goals start low.` : `Last workout ${d} days ago.`;
   const warn = [];
   for (const m of p.missing) warn.push(`No ${m} exercises available today. Check your equipment and hidden exercises in Settings.`);
   if (p.stopgap) warn.push('Pulling is hard to train without equipment. A long band helps.');
   return `<h1>Ready to go</h1><p class="dim" style="margin-top:4px">${hello}</p>
+    ${p.away >= 28 ? `<p class="change" style="text-align:left"><button data-act="usual">${p.light ? 'Train as usual' : 'Make it shorter'}</button></p>` : ''}
     ${canInstall() && s.installTip ? `<div class="tip"><span class="grow sm">Better on your home screen</span><button data-act="install">How?</button><button data-act="noinstall" class="dim" aria-label="Hide this tip">✕</button></div>` : ''}
     ${notes(dataNotes())}${choosers()}
     ${p.items.length ? `<div style="margin-top:12px">${btn('start', 'Start', 'go')}</div>` : ''}
@@ -622,7 +627,7 @@ function slideTo(l, i) {
 let newest = 0;
 const updateNote = () => newest > +VERSION
   ? `<p class="sm" style="margin:12px 0;text-align:center">Version ${newest} is available. Your data stays.</p>${btn('update', 'Update now')}`
-  : '<p class="dim sm" style="margin-top:4px;text-align:center">To update, close the app completely and open it again. Your data stays.</p>';
+  : '';
 async function checkUpdate() {
   try {
     const m = /const V = (\d+)/.exec(await (await fetch('sw.js', { cache: 'no-store' })).text());
@@ -706,6 +711,7 @@ const ACT = {
   unveto: d => { state.vetoes = drop1(state.vetoes, d.v); },
   unpause: d => { state.paused = drop1(state.paused, d.v); },
 
+  usual: () => newDraft(!asUsual()),
   start: () => { wakeAudio(); state.active = Engine.start(draft(), now(), `${now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`); valueAt = null; fixing = null; saved = null; again = false; keepAwake(); },
   next: () => { Engine.advance(state.active, now()); },
   pause: () => { const w = state.active; w.timer.left == null ? Engine.pause(w, now()) : Engine.resume(w, now()); },

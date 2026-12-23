@@ -68,8 +68,15 @@ After each set you confirm the reps, prefilled with the goal.
 | Last set at the top of the range, twice in a row | More resistance if available, otherwise the next rung |
 | Last set at least 25% past the top of the range | The same, right away |
 | Average below the bottom of the range, twice in a row | One rung or resistance step down |
-| 14 or more days since the last session | Same rung, start at the bottom of the range |
+| 14 or more days without any workout | Same rung, start at the bottom of the range |
+| 4 or more weeks | Also a shorter first workout, see below |
 | Marked as painful | Stop the exercise, offer a swap, and pause it until you re-enable it |
+
+**Coming back after a break.** Only a break from all training counts. Exercises that take turns can easily go 14 days without coming up, and that is not a break. A single ladder also starts low again if it was left out for 6 weeks.
+
+After 4 weeks, the first workout has 2 sets per exercise, no finisher, weights one step down, and no open-ended last set. After 12 weeks it is also one rung easier, unless you picked a level during the break. It changes neither level nor weight, and the next workout is normal again. "Train as usual" on the Today screen skips all this; only the goals still start low.
+
+Losses grow with the length of the break [7]. In a small trial with previously untrained adults, strength lost over 10 weeks was back after about 5 weeks of training [8]. So the app reduces the first workout rather than your level. The cut-offs of 2, 4, 6 and 12 weeks are **our design judgement**.
 
 Hold goals are multiples of 5 seconds; what you held is logged to the second. The clock counts down to the goal, then counts bonus seconds. Dumbbell and band exercises gain resistance instead of changing rung, and their variations take turns.
 
@@ -131,7 +138,7 @@ Each exercise records: id, name, slot, ladder and rung, equipment, muscles, reps
 
 Setups are editable. Getting a pull-up bar later means ticking a box, which unlocks its ladder. The catalogue includes bar exercises from the start. Door-anchored rings and freely hanging rings are separate options, because a door only suits leaning exercises. Free rings unlock everything door rings do. Dip bars unlock a dip ladder that takes turns with push-ups. A kettlebell counts as a dumbbell. Barbells, machines and small extras such as ab wheels are left out on purpose.
 
-**Progress is stored per ladder, not per setup.** Training push-ups while travelling still advances push-ups. Ladders you cannot train are frozen, not marked down; after 14 or more days they resume at the bottom of the rep range (section 3).
+**Progress is stored per ladder, not per setup.** Training push-ups while travelling still advances push-ups. Ladders you cannot train are frozen, not marked down; after 6 weeks, or a break from all training, they resume at the bottom of the rep range (section 3).
 
 **Pulling by setup**
 
@@ -251,5 +258,7 @@ Checked through abstracts, summaries and press material, not full papers. Verify
 4. Plotkin et al. (2022), [Progressive overload without progressing load?](https://peerj.com/articles/14142)
 5. Kotarsky et al. (2018), [Progressive calisthenic push-up training](https://pubmed.ncbi.nlm.nih.gov/29466268/) (23 men, 4 weeks)
 6. Ebben and colleagues (2011), [Kinetic analysis of several variations of push-ups](https://ojs.ub.uni-konstanz.de/cpa/article/view/4457) (23 people; the 41% figure comes from a [secondary summary](https://breakingmuscle.com/fitness/kinetic-analysis-of-the-push-up-which-version-is-hardest))
+7. Bosquet et al. (2013), [Effect of training cessation on muscular performance](https://pesquisa.bvsalud.org/bvsms/resource/pt/mdl-23347054) (review of 103 studies)
+8. Halonen et al. (2024), [Does taking a break matter?](https://pubmed.ncbi.nlm.nih.gov/39364857/) (42 people completed it; [summary by the university](https://jyu.fi/en/news/breaks-in-resistance-training-do-not-impair-long-term-development-in-strength-and-muscle-size))
 
 Storage limits: [web.dev on browser storage](https://web.dev/articles/storage-for-the-web), [WebKit bug 209501](https://bugs.webkit.org/show_bug.cgi?id=209501)

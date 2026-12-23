@@ -3,7 +3,10 @@
 const Engine = (() => {
   const C = typeof CATALOG !== 'undefined' ? CATALOG : require('./catalog.js');
   const DAY = 86400000;
-  const BREAK_DAYS = 14;
+  const BREAK_DAYS = 14;        // without any workout: goals restart low
+  const LADDER_DAYS = 42;       // the same for one ladder while the others go on, for example on a long trip
+  const LIGHT_DAYS = 28;        // the first workout back is a shorter one
+  const DOWN_DAYS = 84;         // and one level easier
   const LENGTHS = [15, 20, 30, 40];
 
   /* ---------- catalogue lookup ---------- */
@@ -29,35 +32,45 @@ const Engine = (() => {
   const fresh = x => ({ target: x.range[0], top: 0, low: 0, kg: null, last: 0, note: '' });
 
   function progress(state) {
-    const P = { ex: {}, ladder: {} };
-    for (const l in C.LADDERS) P.ladder[l] = { rung: startRung(l), last: 0 };
+    const P = { ex: {}, ladder: {}, last: 0, back: 0 };   // last: end of the latest workout, back: start of the first one after the latest break
+    for (const l in C.LADDERS) P.ladder[l] = { rung: startRung(l), last: 0, set: 0 };
     const events = [
       ...(state.overrides || []).map(o => ({ at: o.at, o })),
       ...(state.log || []).map(s => ({ at: s.end, s })),
     ].sort((a, b) => a.at - b.at);
     for (const e of events) {
       if (e.o) applyOverride(P, e.o);
-      else for (const item of e.s.items) evaluate(P, item, e.at);
+      else {
+        const start = e.s.start || e.at;
+        if (P.last && start - P.last >= BREAK_DAYS * DAY) P.back = start;
+        for (const item of e.s.items) evaluate(P, item, e.at, start);
+        P.last = e.at;
+      }
     }
     return P;
   }
+
+  // Taking turns is not a break: a ladder only starts low again if all training stopped since its last time, or after LADDER_DAYS.
+  const rested = (P, L, t) => !!L.last && (t - P.last >= BREAK_DAYS * DAY || P.back > L.last || t - L.last >= LADDER_DAYS * DAY);
 
   function applyOverride(P, o) {
     const x = EX[o.ex];
     if (!x) return;
     P.ladder[x.ladder].rung = x.rung;
+    P.ladder[x.ladder].set = o.at;
     P.ex[x.id] = { ...fresh(x), kg: P.ex[x.id] ? P.ex[x.id].kg : null, note: 'You picked this level.' };
   }
 
-  function evaluate(P, item, at) {
+  function evaluate(P, item, at, start) {
     const x = EX[item.ex];
     if (!x || item.status !== 'done' || !item.sets.length) return;
     const L = P.ladder[x.ladder];
     const s = P.ex[x.id] || (P.ex[x.id] = fresh(x));
-    if (L.last && at - L.last >= BREAK_DAYS * DAY) s.top = s.low = 0;
+    if (rested(P, L, start)) for (const y of rungs(x.ladder)) if (P.ex[y.id]) Object.assign(P.ex[y.id], { target: y.range[0], top: 0, low: 0 });
     s.last = L.last = at;
-    if (x.kg && item.kg) s.kg = item.kg;
     s.change = { dir: 0, label: 'Same' };
+    if (item.light) { if (x.kg && !s.kg) s.kg = item.kg; s.note = 'A gentle start, so nothing changes.'; return; }
+    if (x.kg && item.kg) s.kg = item.kg;
     if (item.sets.length < 2) { s.note = 'Only one set, so nothing changes.'; return; }
 
     const [lo, hi] = x.range, t = item.target, step = stepOf(x);
@@ -157,24 +170,27 @@ const Engine = (() => {
     return oldest(twoMain ? other : main).id;
   }
 
-  function pickRung(ladder, pool, P, hist) {
+  function pickRung(ladder, pool, P, hist, down) {
     const open = pool.filter(x => x.ladder === ladder).sort((a, b) => a.rung - b.rung);
     if (C.LADDERS[ladder].load) {                 // variations take turns
       const lastUse = x => { const i = hist.findIndex(h => h.x.id === x.id); return i < 0 ? Infinity : i; };
       return open.reduce((a, b) => (lastUse(b) > lastUse(a) ? b : a));
     }
     const cur = P.ladder[ladder].rung;
-    return open.filter(x => x.rung <= cur).pop() || open[0];
+    const x = open.filter(x => x.rung <= cur).pop() || open[0];
+    return down && P.ladder[ladder].set <= P.last ? open[Math.max(0, open.indexOf(x) - 1)] : x;   // a level picked during the break stays
   }
 
-  function makeItem(state, x, P, pool, now, sets) {
+  function makeItem(state, x, P, pool, now, sets, light) {
     const s = P.ex[x.id] || fresh(x), L = P.ladder[x.ladder];
     const same = pool.filter(y => y.ladder === x.ladder).sort((a, b) => a.rung - b.rung);
-    const back = L.last && now - L.last >= BREAK_DAYS * DAY;
+    const back = rested(P, L, now), step = state.settings.kgStep;
+    const kg = !x.kg ? null : light && s.kg > step ? s.kg - step : s.kg;
     return {
+      ...(light ? { light: true } : {}),
       ex: x.id, planned: sets, target: back ? x.range[0] : s.target,
-      note: back ? 'Easing back in.' : s.note,
-      kg: x.kg ? s.kg : null, kgStep: state.settings.kgStep,
+      note: back ? (kg !== null && kg < s.kg ? `Easing back in, ${step} kg lighter.` : 'Easing back in.') : s.note,
+      kg, kgStep: step,
       next: (same.find(y => y.rung > x.rung) || {}).id || null,
       prev: (same.filter(y => y.rung < x.rung).pop() || {}).id || null,
       sets: [], effort: null, status: 'open',
@@ -216,16 +232,18 @@ const Engine = (() => {
   function plan(state, now, opts = {}) {
     const length = opts.length || state.settings.length, setup = opts.setup || state.settings.setup;
     const has = setupOf(state, setup).has;
-    const T = TEMPLATE[length], fin = state.settings.finisher ? T.fin : 0;
-    const rounds = (T.fin && !fin ? T.off : T.on).slice();
-    const P = progress(state), pool = usable(state, has), hist = history(state);
+    const P = progress(state), away = P.last ? Math.floor((now - P.last) / DAY) : 0;
+    const light = away >= LIGHT_DAYS && !opts.usual, down = light && away >= DOWN_DAYS;
+    const T = TEMPLATE[length], fin = state.settings.finisher && !light ? T.fin : 0;
+    const rounds = light ? T.on.map(() => 2) : (T.fin && !fin ? T.off : T.on).slice();
+    const pool = usable(state, has), hist = history(state);
 
     const lastLegs = hist.find(h => h.x.slot === 'legs');
     const legs = lastLegs && lastLegs.x.pattern === 'squat' ? 'hinge' : 'squat';
     const lastUpper = state.log.length % 2 ? 'push' : 'pull';
     const shape = [[['push'], ['pull']], [['legs', legs], ['core']], [['legs', legs === 'squat' ? 'hinge' : 'squat'], [lastUpper]]];
 
-    const out = { setup, length, warm: T.warm, fin, rest: 40, items: [], pairs: [], missing: [], moves: [] };
+    const out = { setup, length, away, light, down, warm: T.warm, fin, rest: 40, items: [], pairs: [], missing: [], moves: [] };
     const used = [];
     rounds.forEach((sets, n) => {
       const pair = { rounds: sets, items: [] };
@@ -233,7 +251,7 @@ const Engine = (() => {
         const l = pickLadder(slot, pattern, pool, hist, used) || (pattern && pickLadder(slot, null, pool, hist, used));
         if (!l) { if (n < 2) out.missing.push(slot); continue; }
         used.push(l);
-        pair.items.push(out.items.push(makeItem(state, pickRung(l, pool, P, hist), P, pool, now, sets)) - 1);
+        pair.items.push(out.items.push(makeItem(state, pickRung(l, pool, P, hist, down), P, pool, now, sets, light)) - 1);
       }
       if (pair.items.length) out.pairs.push(pair);
     });
@@ -280,7 +298,7 @@ const Engine = (() => {
   }
 
   function itemFor(state, p, id, now, sets) {
-    return makeItem(state, EX[id], progress(state), usable(state, setupOf(state, p.setup).has), now, sets);
+    return makeItem(state, EX[id], progress(state), usable(state, setupOf(state, p.setup).has), now, sets, p.light);
   }
 
   // Swap or drop before starting.
@@ -308,7 +326,7 @@ const Engine = (() => {
     }
     else if (steps.length && steps[steps.length - 1].t === 'rest') steps.pop();
     steps.push({ t: 'wrap' });
-    const w = { id, start: now, setup: p.setup, length: p.length, est: p.base, fin: p.fin, items: JSON.parse(JSON.stringify(p.items)), steps, i: -1, timer: null, feel: {} };
+    const w = { id, light: !!p.light, start: now, setup: p.setup, length: p.length, est: p.base, fin: p.fin, items: JSON.parse(JSON.stringify(p.items)), steps, i: -1, timer: null, feel: {} };
     return advance(w, now);
   }
 
@@ -361,8 +379,8 @@ const Engine = (() => {
     return advance(w, now);
   }
 
-  // The last set of an exercise is open-ended; the others stop at the goal.
-  const isLast = item => item.sets.length + 1 >= item.planned;
+  // The last set of an exercise is open-ended; the others stop at the goal. After a long break all of them do.
+  const isLast = item => !item.light && item.sets.length + 1 >= item.planned;
 
   // Finisher exercises to ask about: the one just done, or at the end all that are still unanswered.
   function askFin(w) {
@@ -426,7 +444,7 @@ const Engine = (() => {
       const s = P.ex[i.ex], judged = i.status === 'done' && s;
       const before = upTo.filter(o => o.id !== session.id).sort((a, b) => b.end - a.end)
         .flatMap(o => o.items).find(o => o.ex === i.ex && o.status === 'done' && o.sets.length);
-      const fair = judged && before && before.sets.length === i.sets.length && (before.kg || null) === (i.kg || null);
+      const fair = judged && !i.light && before && before.sets.length === i.sets.length && (before.kg || null) === (i.kg || null);
       return { item: i, x: EX[i.ex], change: (judged && s.change) || { dir: 0, label: 'Same' }, note: judged ? s.note : 'Stopped early, so nothing changes.', versus: fair ? sum(i) - sum(before) : null };
     });
   }

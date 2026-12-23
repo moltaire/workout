@@ -123,6 +123,55 @@ const RESULTS = [];
     const s = S(); s.log = [sess(0, item('pushup', [10, 10, 10], 10))];
     const i = E.plan(s, T0 + 15 * DAY).items[0]; eq([i.ex, i.target], ['pushup', 6]);
   });
+  const weekly = every => { const s = S(); for (let k = 0; k < 24; k++) { const t = T0 + k * every * DAY, p = E.plan(s, t); if (k) ok(p.items.every(i => i.note !== 'Easing back in.'), `workout ${k}`); s.log.push(run(s, p, t)); } };
+  for (const every of [2, 3, 4]) test(`training every ${every} days is never treated as a break`, () => weekly(every));
+  const trained = () => { const s = S(); for (let k = 0; k < 12; k++) s.log.push(run(s, E.plan(s, T0 + k * 3 * DAY), T0 + k * 3 * DAY)); return s; };
+  const later = (s, days) => s.log[s.log.length - 1].end + days * DAY;
+  test('after a break every ladder starts low once, also those that come up later', () => {
+    const s = trained();
+    for (let k = 0, t = later(s, 20); k < 3; k++, t += 3 * DAY) {
+      const seen = s.log.slice(12).flatMap(x => x.items.map(i => E.EX[i.ex].ladder)), p = E.plan(s, t);
+      for (const i of p.items) if (!seen.includes(E.EX[i.ex].ladder)) eq(i.target, E.EX[i.ex].range[0], i.ex);
+      s.log.push(run(s, p, t));
+    }
+  });
+  test('one ladder left out for over 6 weeks starts low again', () => {
+    const s = S(); s.log = [sess(0, item('pushup', [10, 10, 10], 10))];
+    for (let d = 5; d < 45; d += 5) s.log.push(sess(d, item('squat', [12, 12], 12)));
+    const p = E.plan(s, T0 + 45 * DAY); eq(p.away < 14, true); eq(p.items[0].target, 6);
+  });
+  test('4 weeks off: two sets each, no finisher, no open last set', () => {
+    for (const length of E.LENGTHS) {
+      const s = trained(); s.settings.length = length;
+      eq(E.plan(s, later(s, 27)).light, false);
+      const p = E.plan(s, later(s, 28)); eq([p.light, p.down, p.fin], [true, false, 0]);
+      ok(p.items.every(i => i.planned === 2 && i.light && !E.isLast({ ...i, sets: [6] })));
+      ok(p.est < length * 60, 'shorter');
+    }
+  });
+  test('12 weeks off: one level easier, only for the first workout', () => {
+    const s = trained(), was = E.progress(s).ladder.pushup.rung, a = E.plan(s, later(s, 60)), b = E.plan(s, later(s, 84));
+    const rung = p => E.EX[p.items[0].ex].rung; eq(rung(b), rung(a) - 1);
+    s.log.push(run(s, b, later(s, 84))); eq(E.progress(s).ladder.pushup.rung, was);
+    const c = E.plan(s, later(s, 3)); eq([c.light, c.items[0].planned], [false, 3]);
+  });
+  test('a level picked during the break stays', () => {
+    const s = trained(); s.overrides = [{ at: later(s, 90), ex: 'pushup' }];
+    eq(E.plan(s, later(s, 100)).items[0].ex, 'pushup');
+  });
+  test('the comeback workout changes neither level nor weight', () => {
+    const s = S(); s.log = [sess(0, item('db-row', [10, 10, 10], 10, { kg: 12 }), item('pushup', [10, 10, 10], 10))];
+    const p = E.plan(s, T0 + 40 * DAY), k = 1; E.swapPlanned(s, p, k, 'db-row', T0 + 40 * DAY);
+    eq([p.items[k].kg, p.items[k].light], [10, true]);
+    s.log.push(run(s, p, T0 + 40 * DAY, () => 3));
+    const P = E.progress(s); eq([P.ex['db-row'].kg, P.ex['db-row'].low, P.ex['db-row'].target], [12, 0, 8]);
+    ok(E.review(s, s.log[1]).every(r => r.change.dir === 0 && r.versus === null));
+  });
+  test('train as usual keeps the normal workout, goals still low', () => {
+    const s = trained(), p = E.plan(s, later(s, 90), { usual: true });
+    eq([p.light, p.down, p.items[0].planned, p.fin], [false, false, 3, 4]);
+    ok(p.items.every(i => !i.light && i.target === E.EX[i.ex].range[0]));
+  });
   test('travel keeps the home level', () => {
     const s = S({ setup: 'travel' }); s.overrides = [{ at: 1, ex: 'chair-pushup' }];
     const p = E.plan(s, T0); eq(p.items[0].ex, 'knee-pushup'); eq(p.items[0].next, 'pushup');
