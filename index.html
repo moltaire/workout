@@ -175,11 +175,11 @@ a { color: var(--main); }
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=26"></script>
-<script src="engine.js?v=26"></script>
-<script src="themes.js?v=26"></script>
-<script src="pictos.js?v=26"></script>
-<script src="store.js?v=26"></script>
+<script src="catalog.js?v=27"></script>
+<script src="engine.js?v=27"></script>
+<script src="themes.js?v=27"></script>
+<script src="pictos.js?v=27"></script>
+<script src="store.js?v=27"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -532,7 +532,7 @@ function viewSettings() {
     ${canInstall() ? `<h2>App</h2>${btn('install', 'Add to your home screen')}` : ''}
     <h2>Your data</h2><p class="dim sm" style="margin-bottom:10px">Your data stays on this device. ${state.lastBackup ? `Last backup: ${day(state.lastBackup)}.` : 'No backup yet.'}</p>
     <div class="stack">${btn('export', 'Export a backup')}${btn('import', 'Import a backup')}${btn('reset', 'Delete everything', 'quiet warn')}</div>
-    <p class="dim sm" style="margin-top:24px;text-align:center">Version ${VERSION}</p>
+    <p class="dim sm" style="margin-top:24px;text-align:center">Version ${VERSION} · <a href="https://github.com/moltaire/workout" target="_blank" rel="noopener" style="display:inline-block;padding:12px 4px;margin:-12px 0">Code on GitHub</a></p>
     <div id="update">${updateNote()}</div>`;
 }
 
