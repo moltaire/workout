@@ -56,7 +56,7 @@ dialog:focus { outline: none; }
 .play h1 { font-size: 34px; line-height: 1.1; }
 .page { position: relative; }
 .gear { position: absolute; top: calc(env(safe-area-inset-top) + 18px); right: 10px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--dim); }
-.gear[aria-current] { color: var(--main); }
+.gear[aria-expanded=true] { color: var(--main); }
 .titled { display: flex; align-items: center; justify-content: space-between; }
 .num { color: var(--dim); white-space: nowrap; }
 .label { color: var(--dim); font-size: 14px; margin: 20px 0 8px; }
@@ -158,11 +158,11 @@ a { color: var(--main); }
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=24"></script>
-<script src="engine.js?v=24"></script>
-<script src="themes.js?v=24"></script>
-<script src="pictos.js?v=24"></script>
-<script src="store.js?v=24"></script>
+<script src="catalog.js?v=25"></script>
+<script src="engine.js?v=25"></script>
+<script src="themes.js?v=25"></script>
+<script src="pictos.js?v=25"></script>
+<script src="store.js?v=25"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -170,7 +170,7 @@ const VERSION = new URL($('script[src*="?v="]').src).searchParams.get('v');   //
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SLOT = { push: 'Push', pull: 'Pull', legs: 'Legs', core: 'Core' };
 
-let state = Store.load(), tab = 'today', saved = null, value = null, valueAt = null, hold = null, saveFailed = false;
+let state = Store.load(), tab = 'today', cameFrom = 'today', saved = null, value = null, valueAt = null, hold = null, saveFailed = false;
 const save = () => { saveFailed = !Store.save(state); };
 const now = () => Date.now();
 
@@ -577,7 +577,7 @@ function render() {
   else if (saved) { html = `<div class="page">${viewSaved()}</div>`; where = 'saved'; }
   else {
     const V = { today: viewToday, progress: viewProgress, settings: viewSettings };
-    html = `<div class="page"><button class="gear" data-act="tab" data-v="settings" aria-label="Settings" ${tab === 'settings' ? 'aria-current="page"' : ''}>${settingsIcon}</button>${V[tab]()}</div><nav><div>${[['today', 'Today'], ['progress', 'Progress']].map(([t, n]) => `<button data-act="tab" data-v="${t}" ${t === tab ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div></nav>`;
+    html = `<div class="page"><button class="gear" data-act="settings" aria-label="Settings" aria-expanded="${tab === 'settings'}">${settingsIcon}</button>${V[tab]()}</div><nav><div>${[['today', 'Today'], ['progress', 'Progress']].map(([t, n]) => `<button data-act="tab" data-v="${t}" ${t === tab ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div></nav>`;
     where = tab === 'today' && doneToday() ? 'done' : tab;
   }
   const f = document.activeElement, key = f && app.contains(f) && f.dataset.act ? [f.dataset.act, f.dataset.v, f.dataset.k] : null;
@@ -602,6 +602,7 @@ function endHold() {
 
 const ACT = {
   tab: d => { tab = d.v; picker = ''; },
+  settings: () => { if (tab === 'settings') tab = cameFrom; else { cameFrom = tab; tab = 'settings'; } picker = ''; },
   close: closeSheet,
   install: sheetInstall,
   noinstall: () => { state.settings.installTip = false; },
