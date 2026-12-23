@@ -55,6 +55,7 @@ dialog:focus { outline: none; }
 .info:hover::before { border-color: var(--main); color: var(--main); }
 .play h1 { font-size: 34px; line-height: 1.1; }
 .page { position: relative; }
+main { overflow-x: clip; }          /* the slide after a swipe must not make the page wider */
 .gear { position: absolute; top: calc(env(safe-area-inset-top) + 18px); right: 10px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--dim); }
 .gear[aria-expanded=true] { color: var(--main); }
 .titled { display: flex; align-items: center; justify-content: space-between; }
@@ -192,12 +193,12 @@ a { color: var(--main); }
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=30"></script>
-<script src="engine.js?v=30"></script>
-<script src="themes.js?v=30"></script>
-<script src="pictos.js?v=30"></script>
-<script src="store.js?v=30"></script>
-<script src="demo.js?v=30"></script>
+<script src="catalog.js?v=31"></script>
+<script src="engine.js?v=31"></script>
+<script src="themes.js?v=31"></script>
+<script src="pictos.js?v=31"></script>
+<script src="store.js?v=31"></script>
+<script src="demo.js?v=31"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -809,6 +810,25 @@ document.addEventListener('input', e => {
   if (e.target.id === 'spot') { state.spots[e.target.dataset.v] = e.target.value.trim(); save(); }
   if (e.target.id === 'sname') { const p = placeOf(e.target.dataset.v), t = e.target.value.trim(); p.name = t || (p === fresh ? '' : 'Setup'); save(); } });
 sheet.addEventListener('close', () => { fresh = null; render(); });
+
+// Swipe left on Today for Progress, right on Progress for Today. Starting at the screen edge is left to iOS.
+const EDGE = 30, SWIPE = 60;
+let touch = null;
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0], zoomed = window.visualViewport && visualViewport.scale > 1.01;
+  const free = e.touches.length === 1 && !zoomed && !state.active && state.ready && !saved && tab !== 'settings' && !sheet.open && !infoBox.open;
+  touch = free && !e.target.closest('input') && t.clientX > EDGE && t.clientX < innerWidth - EDGE ? { x: t.clientX, y: t.clientY, at: now() } : null;
+}, { passive: true });
+document.addEventListener('touchcancel', () => { touch = null; });
+document.addEventListener('touchend', async e => {
+  if (!touch) return;
+  const t = e.changedTouches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y, quick = now() - touch.at < 700;
+  touch = null;
+  const to = dx < 0 ? 'progress' : 'today';
+  if (!quick || Math.abs(dx) < SWIPE || Math.abs(dx) < 2 * Math.abs(dy) || to === tab) return;
+  await act({ dataset: { act: 'tab', v: to } });
+  if (!calmMotion.matches) $('.page').animate([{ opacity: 0, transform: `translateX(${dx < 0 ? 48 : -48}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+}, { passive: true });
 
 let lastSecond = null;
 setInterval(() => {

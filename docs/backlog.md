@@ -2,7 +2,6 @@
 
 Ideas, not promises. Nothing here is started.
 
-- **Swipe between Today and Progress.** Swipe left or right on a phone to switch; the tabs stay. Leave the screen edges to iOS (its own back swipe) and don't react to vertical scrolling or sliders.
 - **Touch counter for push-ups.** Phone on the floor, each touch with the nose counts one rep.
 - **Sync.** Optional backup and sharing between devices through a self-hosted server; `store.js` is the only place to change.
 - **Focus preferences.** For example more chest, or jumping higher. See [ADR 0001](adr/0001-home-workout-app.md), section 6.
