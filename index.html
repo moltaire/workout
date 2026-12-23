@@ -64,6 +64,8 @@ dialog:focus { outline: none; }
 .note.bad { border-color: var(--main); }
 
 nav { position: fixed; inset: auto 0 0; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+/* Installed on an iPhone, a page too short to scroll is measured without the status bar, which lifts the tabs. This makes it just tall enough. */
+@media (display-mode: standalone) { html:has(nav) { min-height: calc(100% + env(safe-area-inset-top)); } }
 nav div { max-width: 520px; margin: auto; display: flex; }
 .demo { padding: 9px 20px; text-align: center; font-size: 14px; background: var(--card); }
 .page:has(+ nav .demo) { padding-bottom: calc(env(safe-area-inset-bottom) + 134px); }
@@ -90,6 +92,8 @@ span#clock { display: inline-block; }
 .step b { font-size: 22px; }
 .did { font-size: 16px; font-weight: 400; }
 .step.thin button { min-height: 44px; font-size: 20px; }
+.change { text-align: center; color: var(--dim); }
+.change button { min-height: 44px; padding: 0 6px; margin-left: -6px; color: var(--main); text-decoration: underline; }
 .step.thin b { font-size: 16px; font-weight: 500; }
 .swatch { display: flex; gap: 4px; }
 .swatch i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); }
@@ -168,8 +172,8 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 .blocks i:nth-child(4) { margin-right: 7px; }
 .blocks i.on { background: var(--main); }
 .blocks i.on:nth-child(n+5) { background: var(--grow); }
-.key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
-.key i { display: inline-block; width: 12px; height: 9px; border-radius: 3px; margin-right: 7px; background: var(--main); }
+.key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 10px; }
+.key i { display: inline-block; width: 12px; height: 9px; border-radius: 3px; margin-right: 6px; background: var(--main); }
 .key span + span i { background: var(--grow); }
 @media (prefers-reduced-motion: no-preference) { .blocks i.on { animation: block .3s ease-out backwards; animation-delay: calc(var(--n) * 40ms); } }
 @keyframes block { from { opacity: 0; transform: scaleX(.2); } }
@@ -188,12 +192,12 @@ a { color: var(--main); }
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=28"></script>
-<script src="engine.js?v=28"></script>
-<script src="themes.js?v=28"></script>
-<script src="pictos.js?v=28"></script>
-<script src="store.js?v=28"></script>
-<script src="demo.js?v=28"></script>
+<script src="catalog.js?v=29"></script>
+<script src="engine.js?v=29"></script>
+<script src="themes.js?v=29"></script>
+<script src="pictos.js?v=29"></script>
+<script src="store.js?v=29"></script>
+<script src="demo.js?v=29"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -387,11 +391,10 @@ function sheetSwap(k, from) {
 }
 
 /* ---------- workout ---------- */
-// What to do in this set: stop at the goal, or go past it in the last one.
-const aim = (i, x) => {
-  const hold = x.mode === 'hold', goal = `${i.target}${hold ? ' seconds' : ''}`;
-  return !Engine.isLast(i) ? `Stop at ${goal}. Save energy for the last set.` : `Last set: go past ${goal} if you can. Stop ${hold ? 'when your form slips' : 'with 1 or 2 good ones left'}.`;
-};
+// When to stop: right under the goal, so it doesn't repeat the number.
+const aim = (i, x) => !Engine.isLast(i) ? 'Then stop, save your energy' : x.mode === 'hold' ? 'Keep going until your form slips' : 'Keep going, stop 1 or 2 before your limit';
+const did = (x, n) => `${n} ${x.mode === 'hold' ? (n === 1 ? 'second' : 'seconds') : n === 1 ? 'rep' : 'reps'}${x.sides ? ' per side' : ''}`;
+let fixing = null;                   // the rest step whose set is being corrected
 // A running hold counts down to the goal, then up again as a bonus.
 function holdView(i) {
   const goal = i.target;
@@ -445,11 +448,11 @@ function viewPlay() {
   } else if (s.t === 'rest') {
     const i = w.items[s.after], x = EX[i.ex], last = i.sets[i.sets.length - 1];
     mid = `<p class="dim">Rest</p><div style="margin-top:8px">${time}</div><div class="titled" style="margin-top:12px"><p>Next: <b>${esc(upNext(w))}</b></p>${nextId(w) ? info(nextId(w)) : ''}</div>`;
-    foot = `${last != null ? `<div class="step thin"><button data-act="fix" data-v="-1" aria-label="Less">−</button><b>Last set: ${amount(x, last)}</b><button data-act="fix" data-v="1" aria-label="More">+</button></div>` : ''}${ctrl('Skip rest')}`;
+    foot = `${last == null ? '' : fixing !== w.i ? `<p class="change">You did ${did(x, last)} · <button data-act="fixopen">Change</button></p>` : `<div class="step thin"><button data-act="fix" data-v="-1" aria-label="Less">−</button><b>You did ${did(x, last)}</b><button data-act="fix" data-v="1" aria-label="More">+</button></div>`}${ctrl('Skip rest')}`;
   } else if (s.t === 'set') {
     const i = w.items[s.item], x = EX[i.ex], isHold = x.mode === 'hold', going = hold && !hold.ready;
-    mid = `<p class="dim">Set ${i.sets.length + 1} of ${i.planned}</p><div class="titled"><h1>${esc(x.name)}</h1>${info(x.id)}</div>
-      <p id="tlabel" style="margin-top:10px">${going ? holdView(i).label : aim(i, x)}</p><div class="row"><div class="grow"><span class="big" id="clock">${going ? holdView(i).text : i.target + (Engine.isLast(i) ? '+' : '')}</span> <span class="unit">${isHold ? (x.sides ? 'sec' : 'seconds') : 'reps'}${x.sides ? (hold ? `, side ${hold.side}` : ' per side') : ''}</span></div>${picto(pictoOf(x), 72)}</div>${cues(x)}
+    mid = `<p class="dim">${Engine.isLast(i) ? 'Last set' : `Set ${i.sets.length + 1} of ${i.planned}`}</p><div class="titled"><h1>${esc(x.name)}</h1>${info(x.id)}</div>
+      <div class="row" style="margin-top:8px"><div class="grow"><span class="big" id="clock">${going ? holdView(i).text : i.target + (Engine.isLast(i) ? '+' : '')}</span> <span class="unit">${isHold ? (x.sides ? 'sec' : 'seconds') : 'reps'}${x.sides ? (hold ? `, side ${hold.side}` : ' per side') : ''}</span></div>${picto(pictoOf(x), 72)}</div><p id="tlabel" style="margin-top:6px">${going ? holdView(i).label : aim(i, x)}</p>${cues(x)}
       ${x.needs.length ? `<button data-act="spot" data-v="${x.id}" class="note" style="margin-top:16px;text-align:left">${state.spots[x.id] ? `Your note: ${esc(state.spots[x.id])}` : 'Add a note'}</button>` : ''}`;
     foot = `${x.kg ? `<div class="step thin"><button data-act="kg" data-v="-1" aria-label="Less weight">−</button><b>${i.kg ? `${i.kg} kg` : 'Set your weight'}</b><button data-act="kg" data-v="1" aria-label="More weight">+</button></div>` : ''}
       ${isHold ? btn('hold', going ? 'Stop' : hold ? 'Start side 2' : 'Start timer', '', 'style="margin-bottom:10px"') : ''}
@@ -703,11 +706,12 @@ const ACT = {
   unveto: d => { state.vetoes = drop1(state.vetoes, d.v); },
   unpause: d => { state.paused = drop1(state.paused, d.v); },
 
-  start: () => { wakeAudio(); state.active = Engine.start(draft(), now(), `${now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`); valueAt = null; saved = null; again = false; keepAwake(); },
+  start: () => { wakeAudio(); state.active = Engine.start(draft(), now(), `${now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`); valueAt = null; fixing = null; saved = null; again = false; keepAwake(); },
   next: () => { Engine.advance(state.active, now()); },
   pause: () => { const w = state.active; w.timer.left == null ? Engine.pause(w, now()) : Engine.resume(w, now()); },
   val: d => { const w = state.active, x = EX[w.items[Engine.step(w).item].ex]; value = Math.max(0, value + +d.v); },
   kg: d => { const w = state.active, i = w.items[Engine.step(w).item]; i.kg = Math.max(0, Math.round(((i.kg || 0) + d.v * i.kgStep) * 100) / 100) || null; },
+  fixopen: () => { fixing = state.active.i; },
   fix: d => { const w = state.active, i = w.items[Engine.step(w).after], n = i.sets.length - 1; i.sets[n] = Math.max(0, i.sets[n] + +d.v); },
   hold: () => { if (hold && !hold.ready) endHold(); else hold = { at: now(), side: hold ? 2 : 1, first: hold ? hold.first : 0, beeped: false }; },
   done: () => { if (hold && !hold.ready) endHold(); Engine.logSet(state.active, value, now()); },
