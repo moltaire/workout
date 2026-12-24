@@ -189,7 +189,7 @@ Follow projector and pomodoro: **plain HTML, CSS and JavaScript, no framework, n
 
 This departs from the single-file approach because the engine needs testing on its own and the catalogue will be reviewed and edited separately.
 
-During a workout, the app asks the browser to keep the screen on. If that is unsupported, timers still work from timestamps, so they stay correct after the phone wakes.
+During a workout, the app asks the browser to keep the screen on. If that is unsupported, timers still work from timestamps, so they stay correct after the phone wakes. Opening Settings pauses whatever is running, including holds, and closing it carries on from the same second.
 
 ### 8. Data: localStorage, ready to sync
 
@@ -227,7 +227,7 @@ Three main screens, plus Settings:
 
 1. **Today:** the next session, its length, the current setup, and one Start button
 2. **Workout:** one exercise at a time, large target and timer, buttons reachable by thumb
-3. **Progress:** sets in the last 7 days as blocks (the first 4 are enough to progress, up to 10 builds more muscle), ladders and recent sessions
+3. **Progress:** sets in the last 7 days as blocks (the first 4 are enough to progress, up to 10 builds more muscle), ladders, and one row that opens a calendar. The calendar shows when you trained, one month at a time; tap a day to see or delete the workout. It sits behind a row because Progress is about getting stronger, not about when you trained. A short workout is marked like a long one
 
 No streaks, badges, feeds or accounts.
 

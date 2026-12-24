@@ -25,6 +25,18 @@ const RESULTS = [];
     return E.finish(w, now);
   };
 
+  /* calendar */
+  test('the calendar puts workouts on the right day, weeks start on Monday', () => {
+    const at = (...d) => ({ id: d.join('-'), end: +new Date(...d) });
+    const s = { log: [at(2026, 11, 1, 0, 5), at(2026, 11, 31, 23, 55), at(2026, 11, 22, 8), at(2026, 11, 22, 19), at(2027, 0, 1, 9), at(2025, 11, 22, 9)] };
+    const { lead, days } = E.month(s, 2026, 11);
+    eq([lead, days.length, days[0].length, days[21].length, days[30].length, days.flat().length], [1, 31, 1, 2, 1, 4]);
+  });
+  test('the calendar knows leap years and months that start on a Sunday or Monday', () => {
+    const m = (y, k) => { const { lead, days } = E.month({ log: [] }, y, k); return [lead, days.length]; };
+    eq([m(2028, 1), m(2027, 1), m(2026, 10), m(2027, 7)], [[1, 29], [0, 28], [6, 30], [6, 31]]);
+  });
+
   /* breathing */
   test('even breathing fills for 5 seconds and empties for 5', () => {
     const at = t => { const { part, level } = E.breathAt(C.BREATHS.even.parts, t); return [part, +level.toFixed(3)]; };
@@ -335,6 +347,9 @@ if (typeof module !== 'undefined') {
   const v = read('sw.js').match(/const V = (\d+)/)[1], page = [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).sort();
   const worker = [...read('sw.js').match(/\.\.\.\[(.*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => `${m[1]}?v=${v}`).sort();
   RESULTS.push([JSON.stringify(page) === JSON.stringify(worker), 'page and offline worker load the same versioned files', `${page} vs ${worker}`]);
+  let broken = '';
+  try { new Function(read('index.html').match(/<script>\n([\s\S]*?)<\/script>/)[1]); } catch (e) { broken = e.message; }
+  RESULTS.push([!broken, 'the page script has no syntax errors', broken]);
   for (const [ok, n, e] of RESULTS) if (!ok) console.log('FAIL', n, '\n    ', e);
   const bad = RESULTS.filter(r => !r[0]).length;
   console.log(`${RESULTS.length - bad} of ${RESULTS.length} passed`);

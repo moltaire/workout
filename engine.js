@@ -456,6 +456,14 @@ const Engine = (() => {
     return n;
   }
 
+  /* ---------- calendar ---------- */
+  // One month of workouts: the ids for each day, and how many places are empty before the 1st when weeks start on Monday.
+  function month(state, y, m) {
+    const days = Array.from({ length: new Date(y, m + 1, 0).getDate() }, () => []);
+    for (const s of state.log) { const d = new Date(s.end); if (d.getFullYear() === y && d.getMonth() === m) days[d.getDate() - 1].push(s.id); }
+    return { lead: (new Date(y, m, 1).getDay() + 6) % 7, days };
+  }
+
   /* ---------- breathing ---------- */
   // Where a breath is after t seconds: its part (0 in, 1 hold, 2 out, 3 hold) and how full the screen is, from 0 to 1.
   function breathAt(parts, t) {
@@ -465,6 +473,6 @@ const Engine = (() => {
     return { part, level: [soft, 1, 1 - soft, 0][part] };
   }
 
-  return { breathAt, EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, isLast, askFin, setFeel, finWork, drop, swap, finish, practice, review, daysSince, weekSets, usable, setupOf, pace };
+  return { month, breathAt, EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, isLast, askFin, setFeel, finWork, drop, swap, finish, practice, review, daysSince, weekSets, usable, setupOf, pace };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
