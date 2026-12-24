@@ -2,10 +2,10 @@
 
 Generated from `catalog.js` by `tools/build-catalogue-doc.js`. Edit the data, not this file.
 
-**70 exercises:** 57 for strength, 8 for finishers, 5 for warm-ups.
+**74 exercises:** 61 for strength, 8 for finishers, 5 for warm-ups.
 
 - **Order:** each table runs from easy to hard. The app moves you down the table as you progress, unless noted.
-- **Sources:** 37 exercises have a matching reference. 33 are marked *convention*: common coaching practice without a direct source. A link beside *convention* covers a closely related exercise.
+- **Sources:** 40 exercises have a matching reference. 34 are marked *convention*: common coaching practice without a direct source. A link beside *convention* covers a closely related exercise.
 - **Reference quality:** ACE is a professional certification body. free-exercise-db is a community dataset, useful as a description but not as scientific evidence. ACE pages were found through search and not read in full.
 - **Rep ranges and the order of exercises** are design judgement, apart from the push-up loads measured by Ebben et al.
 
@@ -13,8 +13,8 @@ Generated from `catalog.js` by `tools/build-catalogue-doc.js`. Edit the data, no
 
 | Setup | Push | Pull | Squat | Hinge | Core |
 |---|---|---|---|---|---|
-| Home | 14 | 10 | 8 | 6 | 9 |
-| Travel | 9 | 3 | 4 | 4 | 9 |
+| Home | 14 | 10 | 9 | 6 | 12 |
+| Travel | 9 | 3 | 5 | 4 | 12 |
 
 ## Push
 
@@ -112,10 +112,11 @@ These take turns. You progress by adding resistance, not by moving down the tabl
 |---|---|---|---|---|---|---|
 | 1 | **Squat to chair** | chair | 8–15 | Stand in front of a chair, sit back until you just touch the seat, then stand up again. The chair shows you how deep to go. | Reach your hips back to the seat. Touch it lightly, do not drop. Stand up through your whole foot. | *convention*<br>[ACE: Bodyweight squat](https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/) |
 | 2 | **Squat** | – | 10–20 | Stand with your feet about shoulder width apart. Bend your hips and knees as if sitting down, as low as you can with your heels on the floor, then stand up. | Feet about shoulder width. Knees follow your toes. As deep as you can with heels down. | [ACE: Bodyweight squat](https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/)<br>[free-exercise-db: Bodyweight Squat](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Bodyweight_Squat.json) |
-| 3 | **Split squat** | – | 8–15 per side | Stand in a long stride, one foot in front and one behind. Without moving your feet, bend both knees until the back knee nearly touches the floor, then push up. Like a lunge that stays in place. | Long stance, feet stay put. Drop your back knee straight down. Push through your front foot. | *convention*<br>[ACE: Bulgarian split squat](https://www.acefitness.org/resources/everyone/exercise-library/366/bulgarian-split-squat/) |
-| 4 | **Bulgarian split squat** | chair | 6–12 per side | A split squat with your back foot up on a chair. Your front leg does almost all the work. | Back foot on the chair. Lower straight down under control. Keep most of your weight on the front leg. | [ACE: Bulgarian split squat](https://www.acefitness.org/resources/everyone/exercise-library/366/bulgarian-split-squat/) |
-| 5 | **Shrimp squat** | – | 3–8 per side | Stand on one leg and hold your other foot behind you, as in a thigh stretch. Bend the standing leg until the back knee touches the floor, then stand up. A one-leg squat that needs strength and balance. | Hold one foot behind you. Lower that knee softly to the floor. Use a wall for balance if needed. | *convention* |
-| 6 | **Pistol squat** | – | 3–8 per side | Stand on one leg with the other stretched out in front. Squat all the way down on the standing leg and come back up without the other foot touching the floor. | One leg straight out in front. Sit down slowly, heel stays down. Use a wall for balance if needed. | *convention* |
+| 3 | **Reverse lunge** | – | 8–15 per side | Stand tall and take a big step back. Lower your back knee until it nearly touches the floor, then push off your front foot to stand up again. Finish one side, then switch. | Step back softly. Drop your back knee straight down. Push off your front foot. | [free-exercise-db: Dumbbell Rear Lunge](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Dumbbell_Rear_Lunge.json) |
+| 4 | **Split squat** | – | 8–15 per side | Stand in a long stride, one foot in front and one behind. Without moving your feet, bend both knees until the back knee nearly touches the floor, then push up. Like a lunge that stays in place. | Long stance, feet stay put. Drop your back knee straight down. Push through your front foot. | *convention*<br>[ACE: Bulgarian split squat](https://www.acefitness.org/resources/everyone/exercise-library/366/bulgarian-split-squat/) |
+| 5 | **Bulgarian split squat** | chair | 6–12 per side | A split squat with your back foot up on a chair. Your front leg does almost all the work. | Back foot on the chair. Lower straight down under control. Keep most of your weight on the front leg. | [ACE: Bulgarian split squat](https://www.acefitness.org/resources/everyone/exercise-library/366/bulgarian-split-squat/) |
+| 6 | **Shrimp squat** | – | 3–8 per side | Stand on one leg and hold your other foot behind you, as in a thigh stretch. Bend the standing leg until the back knee touches the floor, then stand up. A one-leg squat that needs strength and balance. | Hold one foot behind you. Lower that knee softly to the floor. Use a wall for balance if needed. | *convention* |
+| 7 | **Pistol squat** | – | 3–8 per side | Stand on one leg with the other stretched out in front. Squat all the way down on the standing leg and come back up without the other foot touching the floor. | One leg straight out in front. Sit down slowly, heel stays down. Use a wall for balance if needed. | *convention* |
 
 ### Weighted squats
 
@@ -170,6 +171,14 @@ These take turns. You progress by adding resistance, not by moving down the tabl
 | 1 | **Reverse crunch** | – | 8–15 | Lie on your back with your knees bent above your hips. Curl your knees towards your chest so your hips lift off the floor, then lower slowly. | Knees over your hips. Curl your hips off the floor. Lower slowly without swinging. | [free-exercise-db: Reverse Crunch](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Reverse_Crunch.json) |
 | 2 | **Lying leg raise** | – | 8–15 | Lie on your back with your legs straight. Raise them until they point up, then lower them slowly without your lower back lifting. | Lower back stays on the floor. Lower your legs slowly. Bend your knees if your back lifts. | *convention*<br>[free-exercise-db: Flat Bench Lying Leg Raise](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Flat_Bench_Lying_Leg_Raise.json) |
 | 3 | **Hanging leg raise** | bar | 6–12 | Hang from the bar and lift your straight legs in front of you to hip height, then lower them without swinging. | Shoulders pulled down. Lift without swinging. Bend your knees to make it easier. | [free-exercise-db: Hanging Leg Raise](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Hanging_Leg_Raise.json) |
+
+### Crunches and sit-ups
+
+| # | Exercise | Needs | Target | How it works | Cues | Source |
+|---|---|---|---|---|---|---|
+| 1 | **Crunch** | – | 10–20 | Lie on your back with your knees bent and your feet on the floor. Curl your head and shoulders up towards your knees, pause, and lower. Your lower back stays down. | Lower back stays on the floor. Lift your shoulders, not your chin. Lower slowly. | [free-exercise-db: Crunches](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Crunches.json) |
+| 2 | **Sit-up** | – | 8–15 | Start as in a crunch, but come all the way up until you sit. Then roll back down slowly. | Arms crossed on your chest. Roll up smoothly, no swinging. Feet stay on the floor. | *convention*<br>[free-exercise-db: Sit-Up](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Sit-Up.json) |
+| 3 | **V-up** | – | 5–12 | Lie flat with your arms stretched past your head. Lift your straight legs and your upper body at the same time, so your hands meet your shins, then lower both. | Arms and legs rise together. Reach for your shins. Lower slowly, bend your knees if needed. | [free-exercise-db: Jackknife Sit-Up](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Jackknife_Sit-Up.json) |
 
 ## Finishers
 

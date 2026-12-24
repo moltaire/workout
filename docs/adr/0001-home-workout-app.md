@@ -75,11 +75,11 @@ After each set you confirm the reps, prefilled with the goal.
 | 4 or more weeks | Also a shorter first workout, see below |
 | Marked as painful | Stop the exercise, offer a swap, and pause it until you re-enable it |
 
-**Coming back after a break.** Only a break from all training counts. Exercises that take turns can easily go 14 days without coming up, and that is not a break. A single ladder also starts low again if it was left out for 6 weeks.
+**Coming back after a break.** Only a break from all training counts. Exercises that take turns can easily go 14 days without coming up, and that is not a break. A single ladder also starts low again if it was left out for 9 weeks; some variations only come up every 6th workout, which is 6 weeks at one workout a week.
 
 After 4 weeks, the first workout has 2 sets per exercise, no finisher, weights one step down, and no open-ended last set. After 12 weeks it is also one rung easier, unless you picked a level during the break. It changes neither level nor weight, and the next workout is normal again. "Train as usual" on the Today screen skips all this; only the goals still start low.
 
-Losses grow with the length of the break [7]. In a small trial with previously untrained adults, strength lost over 10 weeks was back after about 5 weeks of training [8]. So the app reduces the first workout rather than your level. The cut-offs of 2, 4, 6 and 12 weeks are **our design judgement**.
+Losses grow with the length of the break [7]. In a small trial with previously untrained adults, strength lost over 10 weeks was back after about 5 weeks of training [8]. So the app reduces the first workout rather than your level. The cut-offs of 2, 4, 9 and 12 weeks are **our design judgement**.
 
 Hold goals are multiples of 5 seconds; what you held is logged to the second. Dumbbell and band exercises gain resistance instead of changing rung, and their variations take turns.
 
@@ -105,7 +105,7 @@ Starting level comes from a short first-run check: pick the hardest variation pe
 
 ### 4. Exercises: a curated catalogue, text first
 
-We curate 68 exercises in [catalog.js](../../catalog.js), listed for review in [catalogue.md](../catalogue.md). Technique references are the American Council on Exercise (ACE) and [free-exercise-db](https://github.com/yuhonas/free-exercise-db), where they have a match.
+We curate 74 exercises in [catalog.js](../../catalog.js), listed for review in [catalogue.md](../catalogue.md). Technique references are the American Council on Exercise (ACE) and [free-exercise-db](https://github.com/yuhonas/free-exercise-db), where they have a match.
 
 | Option | Verdict |
 |---|---|
@@ -118,6 +118,8 @@ No database we found is *scientifically validated*. "Science-based" therefore me
 
 1. **Training rules** cite research, as in this ADR.
 2. **Each exercise** carries a source link for its technique and muscles worked. Where a rung rests on coaching convention, it says so.
+
+**Few exercises, repeated often.** Main ladders come up in two of three sessions, so progress stays visible. Variations share the third. Crunches and lunges were missing at first by oversight, not for a reason. Crunches joined as a variation, and the reverse lunge as a step between squat and split squat. Side lunge and Cossack squat were drafted and dropped: the Cossack squat often stops at hip and ankle mobility before strength, and one side lunge does not carry a group. Worries about crunches and spinal discs rest mostly on lab work; a 2011 review ([Contreras and Schoenfeld](https://bretcontreras.com/wp-content/uploads/To-Crunch-or-Not-to-Crunch-An-Evidence-Based-Examination-of-Spinal-Flexion-Exercises-Their-Potential-Risks-and-Their-Applicability-to-Program-Design.pdf), known to us from summaries) discusses them. We skip near-duplicates.
 
 You review the full catalogue before it ships.
 
@@ -141,7 +143,7 @@ Each exercise records: id, name, slot, ladder and rung, equipment, muscles, reps
 
 Setups are editable. Getting a pull-up bar later means ticking a box, which unlocks its ladder. The catalogue includes bar exercises from the start. Door-anchored rings and freely hanging rings are separate options, because a door only suits leaning exercises. Free rings unlock everything door rings do. Dip bars unlock a dip ladder that takes turns with push-ups. A kettlebell counts as a dumbbell. Barbells, machines and small extras such as ab wheels are left out on purpose.
 
-**Progress is stored per ladder, not per setup.** Training push-ups while travelling still advances push-ups. Ladders you cannot train are frozen, not marked down; after 6 weeks, or a break from all training, they resume at the bottom of the rep range (section 3).
+**Progress is stored per ladder, not per setup.** Training push-ups while travelling still advances push-ups. Ladders you cannot train are frozen, not marked down; after 9 weeks, or a break from all training, they resume at the bottom of the rep range (section 3).
 
 **Pulling by setup**
 

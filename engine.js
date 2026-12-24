@@ -4,7 +4,7 @@ const Engine = (() => {
   const C = typeof CATALOG !== 'undefined' ? CATALOG : require('./catalog.js');
   const DAY = 86400000;
   const BREAK_DAYS = 14;        // without any workout: goals restart low
-  const LADDER_DAYS = 42;       // the same for one ladder while the others go on, for example on a long trip
+  const LADDER_DAYS = 63;       // the same for one ladder while the others go on, for example on a long trip
   const LIGHT_DAYS = 28;        // the first workout back is a shorter one
   const DOWN_DAYS = 84;         // and one level easier
   const LENGTHS = [15, 20, 30, 40];

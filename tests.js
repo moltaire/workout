@@ -130,8 +130,8 @@ const RESULTS = [];
     const s = S(); s.log = [sess(0, item('pushup', [10, 10, 10], 10))];
     const i = E.plan(s, T0 + 15 * DAY).items[0]; eq([i.ex, i.target], ['pushup', 6]);
   });
-  const weekly = every => { const s = S(); for (let k = 0; k < 24; k++) { const t = T0 + k * every * DAY, p = E.plan(s, t); if (k) ok(p.items.every(i => i.note !== 'Easing back in.'), `workout ${k}`); s.log.push(run(s, p, t)); } };
-  for (const every of [2, 3, 4]) test(`training every ${every} days is never treated as a break`, () => weekly(every));
+  const weekly = every => { const s = S(); for (let k = 0; k < 40; k++) { const t = T0 + k * every * DAY, p = E.plan(s, t); if (k) ok(p.items.every(i => i.note !== 'Easing back in.'), `workout ${k}`); s.log.push(run(s, p, t)); } };
+  for (const every of [2, 3, 4, 5, 7]) test(`training every ${every} days is never treated as a break`, () => weekly(every));
   const trained = () => { const s = S(); for (let k = 0; k < 12; k++) s.log.push(run(s, E.plan(s, T0 + k * 3 * DAY), T0 + k * 3 * DAY)); return s; };
   const later = (s, days) => s.log[s.log.length - 1].end + days * DAY;
   test('after a break every ladder starts low once, also those that come up later', () => {
@@ -142,10 +142,11 @@ const RESULTS = [];
       s.log.push(run(s, p, t));
     }
   });
-  test('one ladder left out for over 6 weeks starts low again', () => {
+  test('one ladder left out for over 9 weeks starts low again', () => {
     const s = S(); s.log = [sess(0, item('pushup', [10, 10, 10], 10))];
-    for (let d = 5; d < 45; d += 5) s.log.push(sess(d, item('squat', [12, 12], 12)));
-    const p = E.plan(s, T0 + 45 * DAY); eq(p.away < 14, true); eq(p.items[0].target, 6);
+    for (let d = 5; d < 65; d += 5) s.log.push(sess(d, item('squat', [12, 12], 12)));
+    const p = E.plan(s, T0 + 65 * DAY); eq(p.away < 14, true); eq(p.items[0].target, 6);
+    s.log = s.log.filter(x => x.end < T0 + 50 * DAY); ok(E.plan(s, T0 + 50 * DAY).items[0].target > 6);
   });
   test('4 weeks off: two sets each, no finisher, no open last set', () => {
     for (const length of E.LENGTHS) {

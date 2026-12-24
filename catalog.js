@@ -65,6 +65,7 @@ const LADDERS = {
   front:     { slot: 'core',  name: 'Planks and hollow holds',      main: true },
   side:      { slot: 'core',  name: 'Side planks',       main: true },
   legRaise:  { slot: 'core',  name: 'Leg raises' },
+  crunch:    { slot: 'core',  name: 'Crunches and sit-ups' },
 };
 
 /* Strength exercises. Order within each ladder is the rung order. */
@@ -158,6 +159,8 @@ const STRENGTH = {
       muscles: ['quads', 'glutes'], cues: ['Reach your hips back to the seat', 'Touch it lightly, do not drop', 'Stand up through your whole foot'] },
     { id: 'squat', name: 'Squat', range: [10, 20], work: 45, basis: 'guide', src: ['aceSquat', db('Bodyweight_Squat')],
       muscles: ['quads', 'glutes'], cues: ['Feet about shoulder width', 'Knees follow your toes', 'As deep as you can with heels down'] },
+    { id: 'back-lunge', name: 'Reverse lunge', sides: true, range: [8, 15], work: 65, basis: 'guide', src: [db('Dumbbell_Rear_Lunge')],
+      muscles: ['quads', 'glutes'], cues: ['Step back softly', 'Drop your back knee straight down', 'Push off your front foot'] },
     { id: 'split-squat', name: 'Split squat', sides: true, range: [8, 15], work: 65, basis: 'convention', src: ['aceBulgarian'],
       muscles: ['quads', 'glutes'], cues: ['Long stance, feet stay put', 'Drop your back knee straight down', 'Push through your front foot'] },
     { id: 'bulgarian-split-squat', name: 'Bulgarian split squat', needs: ['chair'], sides: true, work: 60, basis: 'guide', src: ['aceBulgarian'],
@@ -206,6 +209,14 @@ const STRENGTH = {
       muscles: ['obliques', 'glutes'], cues: ['Feet stacked or one in front', 'Hips high', 'Push the floor away'] },
     { id: 'star-side-plank', name: 'Side plank, top leg raised', mode: 'hold', sides: true, work: 55, basis: 'convention', src: [],
       muscles: ['obliques', 'glutes'], cues: ['Start in a solid side plank', 'Raise the top leg to hip height', 'Keep your hips from dropping'] },
+  ],
+  crunch: [
+    { id: 'crunch', name: 'Crunch', range: [10, 20], work: 40, basis: 'guide', src: [db('Crunches')],
+      muscles: ['abs'], cues: ['Lower back stays on the floor', 'Lift your shoulders, not your chin', 'Lower slowly'] },
+    { id: 'sit-up', name: 'Sit-up', range: [8, 15], work: 45, basis: 'convention', src: [db('Sit-Up')],
+      muscles: ['abs', 'hip flexors'], cues: ['Arms crossed on your chest', 'Roll up smoothly, no swinging', 'Feet stay on the floor'] },
+    { id: 'v-up', name: 'V-up', range: [5, 12], work: 40, basis: 'guide', src: [db('Jackknife_Sit-Up')],
+      muscles: ['abs', 'hip flexors'], cues: ['Arms and legs rise together', 'Reach for your shins', 'Lower slowly, bend your knees if needed'] },
   ],
   legRaise: [
     { id: 'reverse-crunch', name: 'Reverse crunch', range: [8, 15], work: 35, basis: 'guide', src: [db('Reverse_Crunch')],
@@ -274,6 +285,7 @@ const HOW = {
   'snow-angel': 'Lie on your stomach with your arms just off the floor. Sweep them in a wide arc from above your head down to your hips and back, like making a snow angel face down.',
   'chair-squat': 'Stand in front of a chair, sit back until you just touch the seat, then stand up again. The chair shows you how deep to go.',
   'squat': 'Stand with your feet about shoulder width apart. Bend your hips and knees as if sitting down, as low as you can with your heels on the floor, then stand up.',
+  'back-lunge': 'Stand tall and take a big step back. Lower your back knee until it nearly touches the floor, then push off your front foot to stand up again. Finish one side, then switch.',
   'split-squat': 'Stand in a long stride, one foot in front and one behind. Without moving your feet, bend both knees until the back knee nearly touches the floor, then push up. Like a lunge that stays in place.',
   'bulgarian-split-squat': 'A split squat with your back foot up on a chair. Your front leg does almost all the work.',
   'shrimp-squat': 'Stand on one leg and hold your other foot behind you, as in a thigh stretch. Bend the standing leg until the back knee touches the floor, then stand up. A one-leg squat that needs strength and balance.',
@@ -293,6 +305,9 @@ const HOW = {
   'knee-side-plank': 'Lie on your side, propped on one forearm with your knees bent. Lift your hips so your body is straight from knees to head, and hold.',
   'side-plank': 'Prop yourself on one forearm with your legs straight. Lift your hips so your body forms one line from feet to head, and hold.',
   'star-side-plank': 'A side plank in which you also lift the top leg and keep it up.',
+  'crunch': 'Lie on your back with your knees bent and your feet on the floor. Curl your head and shoulders up towards your knees, pause, and lower. Your lower back stays down.',
+  'sit-up': 'Start as in a crunch, but come all the way up until you sit. Then roll back down slowly.',
+  'v-up': 'Lie flat with your arms stretched past your head. Lift your straight legs and your upper body at the same time, so your hands meet your shins, then lower both.',
   'reverse-crunch': 'Lie on your back with your knees bent above your hips. Curl your knees towards your chest so your hips lift off the floor, then lower slowly.',
   'lying-leg-raise': 'Lie on your back with your legs straight. Raise them until they point up, then lower them slowly without your lower back lifting.',
   'hanging-leg-raise': 'Hang from the bar and lift your straight legs in front of you to hip height, then lower them without swinging.',
