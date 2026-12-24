@@ -13,6 +13,7 @@ const Store = (() => {
     overrides: [],                // levels set by hand: { at, ex }
     spots: {},                    // your own setup note per exercise
     log: [],                      // finished sessions; only ever added to, or deleted by hand
+    breaths: [],                  // finished breathing: { at, secs }; only shown in the calendar
     active: null,                 // workout in progress
     draft: null,                  // today's plan including swaps: { key, plan }
     lastBackup: 0,
@@ -47,6 +48,7 @@ const Store = (() => {
       theme: Object.keys(THEMES).includes(s.theme) ? s.theme : DEFAULT_THEME,
       kgStep: num(s.kgStep, 2) > 0 ? num(s.kgStep, 2) : 2,
     };
+    out.breaths = (Array.isArray(raw.breaths) ? raw.breaths : []).filter(b => isObj(b) && Number.isFinite(b.at) && b.secs > 0).map(b => ({ at: b.at, secs: b.secs }));
     out.overrides = (Array.isArray(raw.overrides) ? raw.overrides : []).filter(o => isObj(o) && Number.isFinite(o.at) && typeof o.ex === 'string');
     if (isObj(raw.spots)) out.spots = Object.fromEntries(Object.entries(raw.spots).filter(([id, t]) => Engine.EX[id] && typeof t === 'string').map(([id, t]) => [id, t.slice(0, 80)]));
     const seen = new Set();

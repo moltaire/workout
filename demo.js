@@ -3,6 +3,7 @@
 const demoState = (() => {
   const E = typeof Engine !== 'undefined' ? Engine : require('./engine.js');
   const DAYS_AGO = [32, 30, 27, 25, 22, 20, 18, 15, 13, 11, 8, 6, 4, 2];
+  const BREATHS = [[20, 300], [13, 240], [10, 180], [6, 300], [3, 420]];     // days ago, seconds
   const EXTRA = [2, 1, 3, 2, 0, 2, 4, 1, 2, 3];            // reps beyond the goal in the last set, in turn
 
   function play(state, start, k) {
@@ -30,6 +31,7 @@ const demoState = (() => {
       state.settings.length = k === 10 ? 30 : 20;           // and one longer one
       play(state, day.getTime(), k);
     });
+    state.breaths = BREATHS.map(([ago, secs]) => { const d = new Date(now); d.setDate(d.getDate() - ago); d.setHours(21, 0, 0, 0); return { at: d.getTime(), secs }; });
     return state;
   };
 })();

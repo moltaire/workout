@@ -159,7 +159,12 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 .month { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: 24px repeat(6, 44px); margin-top: 8px; }
 .month > * { display: grid; place-items: center; min-height: 0; padding: 0; color: var(--dim); }
 .month small { font-size: 12px; }
-.month b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 400; }
+.month b { position: relative; isolation: isolate; overflow: hidden; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 400; }
+/* Breathing: a low tide in the circle. The wave is wider and deeper than the circle, so no edge shows while it rises. */
+.month .air b { background: var(--card); color: var(--text); }
+.month .air b::before { content: ''; position: absolute; z-index: -1; left: 0; bottom: -10px; width: 72px; height: 21px; background: var(--grow); -webkit-mask: var(--wave) 0 0 / 100% 100% no-repeat; mask: var(--wave) 0 0 / 100% 100% no-repeat; --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 21'%3E%3Cpath d='M0 2.5q9-5 18 0t18 0t18 0t18 0V21H0z'/%3E%3C/svg%3E"); }
+@media (prefers-reduced-motion: no-preference) { .month.rise .air b::before { animation: tide 1.8s ease-out backwards; } }
+@keyframes tide { from { transform: translate(-36px, 14px); } }
 .month .on b { background: var(--main); color: var(--on); font-weight: 650; }
 .month .today b { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--text); }
 .month .later { opacity: .5; }
@@ -226,12 +231,12 @@ a { color: var(--main); }
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <dialog id="breath" tabindex="-1" aria-label="Breathing"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=39"></script>
-<script src="engine.js?v=39"></script>
-<script src="themes.js?v=39"></script>
-<script src="pictos.js?v=39"></script>
-<script src="store.js?v=39"></script>
-<script src="demo.js?v=39"></script>
+<script src="catalog.js?v=40"></script>
+<script src="engine.js?v=40"></script>
+<script src="themes.js?v=40"></script>
+<script src="pictos.js?v=40"></script>
+<script src="store.js?v=40"></script>
+<script src="demo.js?v=40"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -353,11 +358,12 @@ async function keepAwake() {
 function letSleep() { if (lock) lock.release().catch(() => {}); lock = null; }
 
 /* ---------- breathing ---------- */
-// Runs until you tap. Not a workout: only the minutes are shown afterwards, and nothing is saved.
+// Runs until you tap. Not a workout: the minutes are saved for the calendar and change nothing else.
 const breathBox = $('#breath'), BREATH_WORD = ['In', 'Hold', 'Out', 'Hold'], LEAD = 3;
-let breath = null, breathed = null;    // breath = { parts, t, total, last }; t is below 0 while you get ready
+let breath = null;                     // breath = { parts, t, total, last }; t is below 0 while you get ready
+const airMins = secs => (secs ? Math.max(1, Math.round(secs / 60)) : 0);
 const breathLink = () => {
-  const n = breathed && breathed.day === new Date(now()).toDateString() ? breathed.n : 0;
+  const today = new Date(now()).toDateString(), n = airMins(state.breaths.filter(b => new Date(b.at).toDateString() === today).reduce((sum, b) => sum + b.secs, 0));
   return `${n ? `<p class="dim sm" style="margin-top:20px;text-align:center">${minutes(n)} of breathing</p>` : ''}<p class="change"${n ? '' : ' style="margin-top:12px"'}><button data-act="breath" style="margin:0">${n ? 'Breathe again' : 'Breathe'}</button></p>`;
 };
 const sheetBreath = () => openSheet(`<h1>Breathe</h1><p class="dim" style="margin:4px 0 16px">Breathe gently. If you get dizzy, stop and breathe normally.</p>
@@ -389,7 +395,7 @@ function drawBreath(at) {
 }
 function stopBreath() {
   if (!breath) return;
-  if (breath.total >= 30) breathed = { n: Math.max(1, Math.round(breath.total / 60)), day: new Date(now()).toDateString() };
+  if (breath.total >= 30) { state.breaths.push({ at: now(), secs: Math.round(breath.total) }); save(); }
   breath = null; letSleep(); breathBox.close(); render();
 }
 breathBox.addEventListener('close', () => { if (!breathBox.open) stopBreath(); });       // the Esc key; this comes late, so a new round may already be open
@@ -638,33 +644,34 @@ const monthAt = n => { const d = new Date(now()); return new Date(d.getFullYear(
 const monthOf = d => Engine.month(state, d.getFullYear(), d.getMonth());
 const mins = s => Math.max(1, Math.round((s.end - s.start) / 60000));
 const calendarRow = () => {
-  if (!state.log.length) return '';
+  if (!state.log.length && !state.breaths.length) return '';
   const d = monthAt(0), n = monthOf(d).days.flat().length;
   return `<div class="list" style="margin-top:20px"><button data-act="calendar"><span class="grow">Workouts</span><span class="num">${n || 'None yet'} in ${d.toLocaleDateString('en-GB', { month: 'long' })}</span><i class="chev right"></i></button></div>`;
 };
-function sheetCalendar() {
-  const d = monthAt(monthsBack), { lead, days } = monthOf(d), done = state.log.filter(s => days.flat().includes(s.id));
-  const first = Math.min(...state.log.map(s => s.end)), today = monthsBack === 0 ? new Date(now()).getDate() : 0;
+function sheetCalendar(rise) {
+  const d = monthAt(monthsBack), { lead, days, air } = monthOf(d), done = state.log.filter(s => days.flat().includes(s.id));
+  const first = Math.min(...state.log.map(s => s.end), ...state.breaths.map(b => b.at)), today = monthsBack === 0 ? new Date(now()).getDate() : 0;
   const cell = (ids, i) => {
-    const n = i + 1, cls = `${ids.length ? 'on' : ''} ${n === today ? 'today' : ''} ${today && n > today ? 'later' : ''}`, name = new Date(d.getFullYear(), d.getMonth(), n).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    return ids.length ? `<button class="${cls}" data-act="day" data-v="${n}" aria-label="${name}, ${ids.length} ${ids.length === 1 ? 'workout' : 'workouts'}"><b>${n}</b></button>` : `<span class="${cls}"><b>${n}</b></span>`;
+    const n = i + 1, cls = `${ids.length ? 'on' : ''} ${air[i] ? 'air' : ''} ${n === today ? 'today' : ''} ${today && n > today ? 'later' : ''}`, name = new Date(d.getFullYear(), d.getMonth(), n).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const what = [ids.length ? `${ids.length} ${ids.length === 1 ? 'workout' : 'workouts'}` : '', air[i] ? `${minutes(airMins(air[i]))} of breathing` : ''].filter(Boolean).join(', ');
+    return what ? `<button class="${cls}" data-act="day" data-v="${n}" aria-label="${name}, ${what}"><b>${n}</b></button>` : `<span class="${cls}"><b>${n}</b></span>`;
   };
   const arrow = (v, text, label, on) => `<button class="cog" data-act="turn" data-v="${v}" aria-label="${label}" ${on ? '' : 'style="visibility:hidden"'}><i class="chev ${text}"></i></button>`;
   openSheet(`<div class="titled">${arrow(-1, 'left', 'Previous month', +d > first)}<h2 style="margin:0">${d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2>${arrow(1, 'right', 'Next month', monthsBack < 0)}</div>
-    <div class="month">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<small aria-hidden="true">${x}</small>`).join('')}${'<span></span>'.repeat(lead)}${days.map(cell).join('')}</div>
+    <div class="month${rise ? ' rise' : ''}">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<small aria-hidden="true">${x}</small>`).join('')}${'<span></span>'.repeat(lead)}${days.map(cell).join('')}</div>
     <p class="dim sm" style="text-align:center;margin:8px 0 12px">${done.length ? `${done.length} ${done.length === 1 ? 'workout' : 'workouts'}, ${minutes(done.reduce((n, s) => n + mins(s), 0))}` : 'No workouts'}</p>
     ${btn('close', 'Close', 'quiet')}`);
 }
 // Usually one workout; if there were more that day, they follow each other with the time they ended.
 function sheetDay(n) {
-  const d = monthAt(monthsBack), list = monthOf(d).days[n - 1].map(id => state.log.find(s => s.id === id)).sort((a, b) => a.end - b.end);
+  const d = monthAt(monthsBack), { days, air } = monthOf(d), secs = air[n - 1], breathing = `${minutes(airMins(secs))} of breathing`, list = days[n - 1].map(id => state.log.find(s => s.id === id)).sort((a, b) => a.end - b.end);
   const word = { skipped: 'skipped', swapped: 'swapped', pain: 'stopped, pain' };
-  openSheet(`<div class="row" style="gap:4px"><button class="cog" data-act="month" aria-label="Back to the calendar" style="margin-left:-14px"><i class="chev left"></i></button><h1>${day(list[0].end)}</h1></div>${list.map(s => {
+  openSheet(`<div class="row" style="gap:4px"><button class="cog" data-act="month" aria-label="Back to the calendar" style="margin-left:-14px"><i class="chev left"></i></button><h1>${day(new Date(d.getFullYear(), d.getMonth(), n))}</h1></div>${list.map(s => {
     const rest = s.items.filter(i => !i.sets.length || !EX[i.ex]), at = list.length > 1 ? `${new Date(s.end).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}, ` : '';
     return `<p class="dim" style="margin-top:4px">${at}${s.items.reduce((n, i) => n + i.sets.length, 0)} sets, ${minutes(mins(s))}</p>
     <div class="list" style="margin:16px 0">${Engine.review(state, s).map(reviewRow).join('')}${rest.map(i => `<div><span class="grow">${esc(EX[i.ex] ? EX[i.ex].name : i.ex)}</span><span class="num sm">${word[i.status] || ''}</span></div>`).join('')}</div>
     ${btn('delsession', 'Delete this workout', 'warn', `data-v="${esc(s.id)}"`)}`;
-  }).join('<div style="height:24px"></div>')}${btn('close', 'Close', 'quiet')}`);
+  }).join('<div style="height:24px"></div>')}${!secs ? '' : list.length ? `<p class="dim sm" style="text-align:center;margin:16px 0 4px">Plus ${breathing}</p>` : `<p class="dim" style="margin:4px 0 20px">${breathing}</p>`}${btn('close', 'Close', 'quiet')}`);
 }
 
 /* ---------- settings ---------- */
@@ -890,9 +897,9 @@ const ACT = {
 
   level: d => sheetLevel(d.v),
   setlevel: d => { state.overrides.push({ at: now(), ex: d.v }); closeSheet(); },
-  calendar: () => { monthsBack = 0; sheetCalendar(); },
+  calendar: () => { monthsBack = 0; sheetCalendar(true); },
   turn: d => { monthsBack += +d.v; sheetCalendar(); },
-  month: sheetCalendar,
+  month: () => sheetCalendar(),
   day: d => sheetDay(+d.v),
   delsession: d => ask('Delete this workout?', 'Your levels will be updated to match.', 'delsession2', 'Delete it', `data-v="${esc(d.v)}"`),
   delsession2: d => { state.log = state.log.filter(s => s.id !== d.v); if (state.log.length) sheetCalendar(); else closeSheet(); },

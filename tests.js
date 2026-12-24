@@ -32,6 +32,11 @@ const RESULTS = [];
     const { lead, days } = E.month(s, 2026, 11);
     eq([lead, days.length, days[0].length, days[21].length, days[30].length, days.flat().length], [1, 31, 1, 2, 1, 4]);
   });
+  test('the calendar adds up breathing per day', () => {
+    const at = (...d) => +new Date(...d), s = { log: [], breaths: [{ at: at(2026, 11, 3, 8), secs: 60 }, { at: at(2026, 11, 3, 22), secs: 45 }, { at: at(2026, 10, 30, 9), secs: 300 }] };
+    const { air } = E.month(s, 2026, 11); eq([air.length, air[2], air.reduce((a, b) => a + b, 0)], [31, 105, 105]);
+    eq(E.month({ log: [] }, 2026, 11).air.length, 31);
+  });
   test('the calendar knows leap years and months that start on a Sunday or Monday', () => {
     const m = (y, k) => { const { lead, days } = E.month({ log: [] }, y, k); return [lead, days.length]; };
     eq([m(2028, 1), m(2027, 1), m(2026, 10), m(2027, 7)], [[1, 29], [0, 28], [6, 30], [6, 31]]);
