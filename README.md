@@ -10,7 +10,7 @@ Each session trains push, pull, legs and core in 15 to 40 minutes, using whateve
 
 Open the [app](https://moltaire.github.io/workout/) on a phone and add it to the home screen: that enables offline use and makes the browser less likely to clear the data. Export a backup from Settings now and then.
 
-To look around first, open the [demo](https://moltaire.github.io/workout/?demo). It comes with a few weeks of example workouts and saves nothing.
+To look around first, open the [demo](https://moltaire.github.io/workout/?demo). It comes with a few weeks of example workouts and saves nothing. [Breathe](https://moltaire.github.io/workout/?breathe) is the breathing exercise as a page of its own.
 
 ## Files
 

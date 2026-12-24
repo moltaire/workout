@@ -231,12 +231,12 @@ a { color: var(--main); }
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <dialog id="breath" tabindex="-1" aria-label="Breathing"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=40"></script>
-<script src="engine.js?v=40"></script>
-<script src="themes.js?v=40"></script>
-<script src="pictos.js?v=40"></script>
-<script src="store.js?v=40"></script>
-<script src="demo.js?v=40"></script>
+<script src="catalog.js?v=41"></script>
+<script src="engine.js?v=41"></script>
+<script src="themes.js?v=41"></script>
+<script src="pictos.js?v=41"></script>
+<script src="store.js?v=41"></script>
+<script src="demo.js?v=41"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -244,9 +244,12 @@ const VERSION = new URL($('script[src*="?v="]').src).searchParams.get('v');   //
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SLOT = { push: 'Push', pull: 'Pull', legs: 'Legs', core: 'Core' };
 
-const DEMO = new URLSearchParams(location.search).has('demo');   // example data, never saved
-let state = DEMO ? demoState(Store.defaults(), Date.now()) : Store.load(), tab = 'today', cameFrom = 'today', saved = null, value = null, valueAt = null, hold = null, saveFailed = false;
-const save = () => { if (!DEMO) saveFailed = !Store.save(state); };
+const query = new URLSearchParams(location.search);
+const ALONE = query.has('breathe');                          // only breathing, a page to share
+const DEMO = !ALONE && query.has('demo');                    // example data
+const only = s => { const d = Store.defaults(); d.settings.theme = s.settings.theme; return d; };
+let state = ALONE ? only(Store.load()) : DEMO ? demoState(Store.defaults(), Date.now()) : Store.load(), tab = 'today', cameFrom = 'today', saved = null, value = null, valueAt = null, hold = null, saveFailed = false;
+const save = () => { if (!DEMO && !ALONE) saveFailed = !Store.save(state); };
 const now = () => Date.now();
 
 /* ---------- small helpers ---------- */
@@ -366,8 +369,13 @@ const breathLink = () => {
   const today = new Date(now()).toDateString(), n = airMins(state.breaths.filter(b => new Date(b.at).toDateString() === today).reduce((sum, b) => sum + b.secs, 0));
   return `${n ? `<p class="dim sm" style="margin-top:20px;text-align:center">${minutes(n)} of breathing</p>` : ''}<p class="change"${n ? '' : ' style="margin-top:12px"'}><button data-act="breath" style="margin:0">${n ? 'Breathe again' : 'Breathe'}</button></p>`;
 };
-const sheetBreath = () => openSheet(`<h1>Breathe</h1><p class="dim" style="margin:4px 0 16px">Breathe gently. If you get dizzy, stop and breathe normally.</p>
-  <div class="list">${Object.entries(CATALOG.BREATHS).map(([id, b]) => `<button data-act="breathe" data-v="${id}"><span class="grow">${esc(b.name)}<br><span class="dim sm">${esc(b.text)}</span></span></button>`).join('')}</div>
+const breathList = () => `<h1>Breathe</h1><p class="dim" style="margin:4px 0 16px">Breathe gently. If you get dizzy, stop and breathe normally.</p>
+  <div class="list">${Object.entries(CATALOG.BREATHS).map(([id, b]) => `<button data-act="breathe" data-v="${id}"><span class="grow">${esc(b.name)}<br><span class="dim sm">${esc(b.text)}</span></span></button>`).join('')}</div>`;
+function viewBreathe() {
+  const n = airMins(state.breaths.reduce((sum, b) => sum + b.secs, 0));
+  return `<div class="wiz"><div class="mid">${breathList()}<p class="dim sm" style="margin-top:16px;text-align:center;min-height:21px">${n ? `${minutes(n)} of breathing` : ''}</p></div><p class="change" style="margin:0"><a href="./">Go to the workout app</a></p></div>`;
+}
+const sheetBreath = () => openSheet(`${breathList()}
   <div style="margin-top:16px">${btn('close', 'Close', 'quiet')}</div>`);
 function startBreath(id) {
   if (breath) return;
@@ -805,7 +813,8 @@ function paint() {
 function render() {
   paint();
   let html, where;
-  if (state.active) { html = viewPlay(); where = 'play' + state.active.i; }
+  if (ALONE) { html = viewBreathe(); where = 'breathe'; }
+  else if (state.active) { html = viewPlay(); where = 'play' + state.active.i; }
   else if (!state.ready) { html = viewWelcome(); where = 'welcome' + card; }
   else if (saved) { html = `<div class="page">${viewSaved()}</div>`; where = 'saved'; }
   else {
@@ -967,7 +976,7 @@ const EDGE = 30, SWIPE = 60;
 let touch = null;
 document.addEventListener('touchstart', e => {
   const t = e.touches[0], zoomed = window.visualViewport && visualViewport.scale > 1.01;
-  const free = e.touches.length === 1 && !zoomed && !state.active && state.ready && !saved && tab !== 'settings' && !sheet.open && !infoBox.open && !breathBox.open;
+  const free = e.touches.length === 1 && !zoomed && !ALONE && !state.active && state.ready && !saved && tab !== 'settings' && !sheet.open && !infoBox.open && !breathBox.open;
   touch = free && !e.target.closest('input') && t.clientX > EDGE && t.clientX < innerWidth - EDGE ? { x: t.clientX, y: t.clientY, at: now() } : null;
 }, { passive: true });
 document.addEventListener('touchcancel', () => { touch = null; });
@@ -1007,6 +1016,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 render();
 keepAwake();
+if (ALONE) document.title = 'Breathe';
 </script>
 </body>
 </html>

@@ -241,6 +241,8 @@ No streaks, badges, feeds or accounts.
 
 A "Breathe" link on Today and on the done screen opens two patterns. The screen fills while you breathe in and empties while you breathe out, with one word in the middle. It runs until you tap. Afterwards it shows the minutes. From 30 seconds up they are saved, and the calendar marks the day with a small tide. They do not affect goals or levels.
 
+`?breathe` opens breathing as a page of its own, to share or bookmark. It needs no setup and saves nothing: on an iPhone, Safari could not pass the minutes on to the home screen app anyway. It opens on the choice of pattern instead of starting by itself, because iPhones only keep the screen on after a tap.
+
 - **Even (5 in, 5 out)** is suggested after a workout, **box (4 in, hold, out, hold)** when rested. After hard intervals, heart rate was higher and effort felt greater with box breathing than with 5 in, 5 out; recovery time did not clearly differ [9]. "Combat" or "tactical" breathing usually means the box pattern, so it is not a separate entry.
 - **The app promises no effect.** In a single session, neither pattern meaningfully changed mood or blood pressure, and slow breathing led to mild over-breathing [10]. That is why the sheet says to breathe gently and stop when dizzy.
 - **No sound**, so music keeps playing. With reduced motion, the colour fades instead of moving.
