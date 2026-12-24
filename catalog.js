@@ -326,5 +326,11 @@ const HOW = {
   'easy-set': 'An easy round of today’s first exercises to get your muscles warm.',
 };
 
-const CATALOG = { HOW, EQUIPMENT, SETUPS, SOURCES, LADDERS, STRENGTH, FINISHERS, WARMUP };
+// Breathing patterns: seconds to breathe in, hold, breathe out, hold. Why these two: docs/adr/0001-home-workout-app.md, section 10.
+const BREATHS = {
+  even: { name: 'Even', parts: [5, 0, 5, 0], text: '5 in, 5 out. Good after a workout.' },
+  box:  { name: 'Box',  parts: [4, 4, 4, 4], text: '4 in, hold, out, hold. Better when you’re rested.' },
+};
+
+const CATALOG = { HOW, EQUIPMENT, SETUPS, SOURCES, LADDERS, STRENGTH, FINISHERS, WARMUP, BREATHS };
 if (typeof module !== 'undefined') module.exports = CATALOG;

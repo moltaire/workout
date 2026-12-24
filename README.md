@@ -4,7 +4,7 @@
 
 Adaptive home workouts in the browser, for my personal use. No account, no subscription, no build step; data stays on the device.
 
-Each session trains push, pull, legs and core in 15 to 40 minutes, using whatever equipment is around. Targets go up as you get stronger, and exercises can be swapped, skipped or vetoed.
+Each session trains push, pull, legs and core in 15 to 40 minutes, using whatever equipment is around. Targets go up as you get stronger, and exercises can be swapped, skipped or vetoed. A short breathing exercise is there for after a workout or a rest day.
 
 ## Use
 

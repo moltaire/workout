@@ -231,6 +231,14 @@ Three main screens, plus Settings:
 
 No streaks, badges, feeds or accounts.
 
+### 10. Breathing: a small extra, not training
+
+A "Breathe" link on Today and on the done screen opens two patterns. The screen fills while you breathe in and empties while you breathe out, with one word in the middle. It runs until you tap. Afterwards it shows the minutes, but nothing is saved, and it does not affect goals or Progress.
+
+- **Even (5 in, 5 out)** is suggested after a workout, **box (4 in, hold, out, hold)** when rested. After hard intervals, heart rate was higher and effort felt greater with box breathing than with 5 in, 5 out; recovery time did not clearly differ [9]. "Combat" or "tactical" breathing usually means the box pattern, so it is not a separate entry.
+- **The app promises no effect.** In a single session, neither pattern meaningfully changed mood or blood pressure, and slow breathing led to mild over-breathing [10]. That is why the sheet says to breathe gently and stop when dizzy.
+- **No sound**, so music keeps playing. With reduced motion, the colour fades instead of moving.
+
 ## Scope
 
 | Version | Contents |
@@ -265,5 +273,7 @@ Checked through abstracts, summaries and press material, not full papers. Verify
 6. Ebben and colleagues (2011), [Kinetic analysis of several variations of push-ups](https://ojs.ub.uni-konstanz.de/cpa/article/view/4457) (23 people; the 41% figure comes from a [secondary summary](https://breakingmuscle.com/fitness/kinetic-analysis-of-the-push-up-which-version-is-hardest))
 7. Bosquet et al. (2013), [Effect of training cessation on muscular performance](https://pesquisa.bvsalud.org/bvsms/resource/pt/mdl-23347054) (review of 103 studies)
 8. Halonen et al. (2024), [Does taking a break matter?](https://pubmed.ncbi.nlm.nih.gov/39364857/) (42 people completed it; [summary by the university](https://jyu.fi/en/news/breaks-in-resistance-training-do-not-impair-long-term-development-in-strength-and-muscle-size))
+9. [Box breathing or six breaths per minute](https://pmc.ncbi.nlm.nih.gov/articles/PMC12622787) (40 students, after high-intensity intervals)
+10. Marchant et al. (2025), [Comparing square, 4-7-8 and 6 breaths-per-minute breathing](https://pubmed.ncbi.nlm.nih.gov/39864026/) (84 students, single session)
 
 Storage limits: [web.dev on browser storage](https://web.dev/articles/storage-for-the-web), [WebKit bug 209501](https://bugs.webkit.org/show_bug.cgi?id=209501)

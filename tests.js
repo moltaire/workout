@@ -25,6 +25,21 @@ const RESULTS = [];
     return E.finish(w, now);
   };
 
+  /* breathing */
+  test('even breathing fills for 5 seconds and empties for 5', () => {
+    const at = t => { const { part, level } = E.breathAt(C.BREATHS.even.parts, t); return [part, +level.toFixed(3)]; };
+    eq([0, 2.5, 5, 7.5, 10, 612.5].map(at), [[0, 0], [0, .5], [2, 1], [2, .5], [0, 0], [0, .5]]);
+  });
+  test('box breathing stands still during both holds', () => {
+    const at = t => { const { part, level } = E.breathAt(C.BREATHS.box.parts, t); return [part, +level.toFixed(3)]; };
+    eq([2, 4, 6, 7.99, 10, 12, 15.99, 16].map(at), [[0, .5], [1, 1], [1, 1], [1, 1], [2, .5], [3, 0], [3, 0], [0, 0]]);
+  });
+  test('the breathing screen never jumps', () => {
+    for (const b of Object.values(C.BREATHS)) for (let t = 0, was = 0; t < 400; t += 1 / 60) {
+      const { level } = E.breathAt(b.parts, t); ok(level >= 0 && level <= 1 && Math.abs(level - was) < .015, `${b.name} at ${t}`); was = level;
+    }
+  });
+
   /* planning */
   test('20 min covers push, pull, legs and core', () => {
     const p = E.plan(S(), T0);

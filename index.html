@@ -186,6 +186,21 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
 input[type=text] { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: var(--small); padding: 11px 12px; }
 input[type=checkbox], input[type=radio] { width: 22px; height: 22px; accent-color: var(--main); flex: none; margin: 0; }
 a { color: var(--main); }
+/* Breathing: the colour slides up and down while the word inside it slides the other way, so the word stands still and
+   changes colour where the edge passes. Same trick as the checkmark. */
+#breath { inset: 0; margin: 0; padding: 0; width: auto; height: auto; max-width: none; max-height: none; border-radius: 0; overflow: hidden; background: var(--bg); user-select: none; -webkit-user-select: none; }
+#breath::backdrop { background: none; }
+#breath > *, #breath .word { position: absolute; inset: 0; width: 100%; }
+#breath .word { display: grid; place-items: center; font-size: 64px; font-weight: 650; letter-spacing: -.03em; }
+#breath .air { overflow: hidden; background: var(--main); color: var(--on); transform: translateY(100%); will-change: transform; }
+#breath .air .word { transform: translateY(-100%); will-change: transform; }
+/* With reduced motion the colour fades in and out instead. The word keeps its own background, or it would blur into the colour halfway. */
+#breath.calm > .word { z-index: 1; }
+#breath.calm > .word span { padding: 8px 32px 12px; border-radius: 99px; background: var(--bg); }
+#breath.calm .air .word { display: none; }
+#breath .hint { inset: auto 0 calc(env(safe-area-inset-bottom) + 32px); text-align: center; color: var(--dim); }
+#breath button { height: 100%; touch-action: none; }
+#breath button:focus-visible { outline-offset: -6px; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -194,13 +209,14 @@ a { color: var(--main); }
 <div id="flash" aria-hidden="true"></div>
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
+<dialog id="breath" tabindex="-1" aria-label="Breathing"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=35"></script>
-<script src="engine.js?v=35"></script>
-<script src="themes.js?v=35"></script>
-<script src="pictos.js?v=35"></script>
-<script src="store.js?v=35"></script>
-<script src="demo.js?v=35"></script>
+<script src="catalog.js?v=36"></script>
+<script src="engine.js?v=36"></script>
+<script src="themes.js?v=36"></script>
+<script src="pictos.js?v=36"></script>
+<script src="store.js?v=36"></script>
+<script src="demo.js?v=36"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -314,11 +330,54 @@ function pulse(el) {
   if (!calmMotion.matches) el.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
 }
 const flash = () => $('#flash').animate([{ opacity: .9 }, { opacity: 0 }], { duration: 600, easing: 'ease-out' });
+const busy = () => state.active || breath;
 async function keepAwake() {
-  if (!state.active || document.visibilityState !== 'visible' || !navigator.wakeLock || (lock && !lock.released)) return;
-  try { lock = await navigator.wakeLock.request('screen'); if (!state.active) letSleep(); } catch { /* not supported or low battery */ }
+  if (!busy() || document.visibilityState !== 'visible' || !navigator.wakeLock || (lock && !lock.released)) return;
+  try { lock = await navigator.wakeLock.request('screen'); if (!busy()) letSleep(); } catch { /* not supported or low battery */ }
 }
 function letSleep() { if (lock) lock.release().catch(() => {}); lock = null; }
+
+/* ---------- breathing ---------- */
+// Runs until you tap. Not a workout: only the minutes are shown afterwards, and nothing is saved.
+const breathBox = $('#breath'), BREATH_WORD = ['In', 'Hold', 'Out', 'Hold'], LEAD = 3;
+let breath = null, breathed = null;    // breath = { parts, t, total, last }; t is below 0 while you get ready
+const breathLink = () => {
+  const n = breathed && breathed.day === new Date(now()).toDateString() ? breathed.n : 0;
+  return `${n ? `<p class="dim sm" style="margin-top:20px;text-align:center">${minutes(n)} of breathing</p>` : ''}<p class="change"${n ? '' : ' style="margin-top:12px"'}><button data-act="breath" style="margin:0">${n ? 'Breathe again' : 'Breathe'}</button></p>`;
+};
+const sheetBreath = () => openSheet(`<h1>Breathe</h1><p class="dim" style="margin:4px 0 16px">Breathe gently. If you get dizzy, stop and breathe normally.</p>
+  <div class="list">${Object.entries(CATALOG.BREATHS).map(([id, b]) => `<button data-act="breathe" data-v="${id}"><span class="grow">${esc(b.name)}<br><span class="dim sm">${esc(b.text)}</span></span></button>`).join('')}</div>
+  <div style="margin-top:16px">${btn('close', 'Close', 'quiet')}</div>`);
+function startBreath(id) {
+  if (breath) return;
+  closeSheet();
+  breath = { parts: CATALOG.BREATHS[id].parts, t: -LEAD, total: 0, last: 0 };
+  breathBox.innerHTML = `<div class="word" aria-live="polite"><span></span></div><div class="air" aria-hidden="true"><div class="word"><span></span></div></div><p class="hint">Tap to stop</p><button data-act="breathend" aria-label="Stop"></button>`;
+  breathBox.showModal();
+  calm(breathBox);
+  keepAwake();
+  requestAnimationFrame(drawBreath);
+}
+function drawBreath(at) {
+  if (!breath) return;
+  const gone = breath.last ? (at - breath.last) / 1000 : 0;
+  breath.last = at;
+  if (gone > 1) breath.t = -LEAD;      // the phone was away or locked: get ready again, and don't count that time
+  else { breath.t += gone; if (breath.t > 0) breath.total += gone; }
+  const ready = breath.t < 0, { part, level } = ready ? { level: 0 } : Engine.breathAt(breath.parts, breath.t), word = ready ? 'Ready' : BREATH_WORD[part];
+  const air = breathBox.querySelector('.air'), calmer = calmMotion.matches, low = calmer ? 0 : (1 - level) * 100;
+  for (const el of breathBox.querySelectorAll('span')) if (el.textContent !== word) el.textContent = word;
+  breathBox.querySelector('.hint').hidden = !ready;
+  breathBox.classList.toggle('calm', calmer);
+  air.style.transform = `translateY(${low}%)`; air.firstChild.style.transform = `translateY(${-low}%)`; air.style.opacity = calmer ? level : 1;
+  requestAnimationFrame(drawBreath);
+}
+function stopBreath() {
+  if (!breath) return;
+  if (breath.total >= 30) breathed = { n: Math.max(1, Math.round(breath.total / 60)), day: new Date(now()).toDateString() };
+  breath = null; letSleep(); breathBox.close(); render();
+}
+breathBox.addEventListener('close', () => { if (!breathBox.open) stopBreath(); });       // the Esc key; this comes late, so a new round may already be open
 
 /* ---------- today ---------- */
 const draftKey = () => JSON.stringify([VERSION, state.settings.length, state.settings.finisher, state.settings.jumps, state.settings.setup, state.settings.kgStep, state.setups, state.vetoes, state.paused, state.overrides.length, state.log.length, state.log.length && state.log[state.log.length - 1].id, new Date().toDateString()]);
@@ -362,6 +421,7 @@ function viewDone() {
     <h1 class="pop" style="--n:7;margin-top:24px;font-size:30px">Done for today</h1>
     <p class="dim pop" style="--n:8;margin-top:6px">${minutes(mins)}${ups ? `, ${ups} going up` : ''}</p>
     <p class="pop" style="--n:9;margin-top:20px">Enjoy your rest.</p>
+    <div class="pop" style="--n:10">${breathLink()}</div>
     ${notes(dataNotes())}</div>${btn('again', 'Train again', 'quiet')}`;
 }
 
@@ -382,7 +442,7 @@ function viewToday() {
       ${p.items.map((i, k) => { const x = EX[i.ex]; return `<button data-act="planned" data-v="${k}">${picto(pictoOf(x))}<span class="grow">${esc(x.name)}<br><span class="dim sm">${esc(i.note || SLOT[x.slot])}</span></span><span class="num">${i.planned} × ${amount(x, i.target)}</span></button>`; }).join('')}
       ${p.fin ? `<div><span class="grow">Finisher<br><span class="dim sm">${p.moves.map(m => esc(MOVES[m].name)).join(', ')}</span></span><span class="num">${p.fin} min</span></div>` : ''}
     </div>
-    ${notes(warn)}`;
+    ${notes(warn)}${breathLink()}`;
 }
 
 function sheetPlanned(k) {
@@ -736,6 +796,10 @@ const ACT = {
   unveto: d => { state.vetoes = drop1(state.vetoes, d.v); },
   unpause: d => { state.paused = drop1(state.paused, d.v); },
 
+  breath: sheetBreath,
+  breathe: d => startBreath(d.v),
+  breathend: stopBreath,
+
   usual: () => newDraft(!asUsual()),
   start: () => { wakeAudio(); state.active = Engine.start(draft(), now(), `${now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`); valueAt = null; fixing = null; saved = null; again = false; keepAwake(); },
   next: () => { Engine.advance(state.active, now()); },
@@ -841,7 +905,7 @@ const EDGE = 30, SWIPE = 60;
 let touch = null;
 document.addEventListener('touchstart', e => {
   const t = e.touches[0], zoomed = window.visualViewport && visualViewport.scale > 1.01;
-  const free = e.touches.length === 1 && !zoomed && !state.active && state.ready && !saved && tab !== 'settings' && !sheet.open && !infoBox.open;
+  const free = e.touches.length === 1 && !zoomed && !state.active && state.ready && !saved && tab !== 'settings' && !sheet.open && !infoBox.open && !breathBox.open;
   touch = free && !e.target.closest('input') && t.clientX > EDGE && t.clientX < innerWidth - EDGE ? { x: t.clientX, y: t.clientY, at: now() } : null;
 }, { passive: true });
 document.addEventListener('touchcancel', () => { touch = null; });

@@ -456,6 +456,15 @@ const Engine = (() => {
     return n;
   }
 
-  return { EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, isLast, askFin, setFeel, finWork, drop, swap, finish, practice, review, daysSince, weekSets, usable, setupOf, pace };
+  /* ---------- breathing ---------- */
+  // Where a breath is after t seconds: its part (0 in, 1 hold, 2 out, 3 hold) and how full the screen is, from 0 to 1.
+  function breathAt(parts, t) {
+    let left = t % parts.reduce((a, b) => a + b, 0), part = 0;
+    while (left >= parts[part]) left -= parts[part++];
+    const soft = (1 - Math.cos(Math.PI * left / parts[part])) / 2;      // starts and ends gently, like a breath
+    return { part, level: [soft, 1, 1 - soft, 0][part] };
+  }
+
+  return { breathAt, EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, isLast, askFin, setFeel, finWork, drop, swap, finish, practice, review, daysSince, weekSets, usable, setupOf, pace };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
