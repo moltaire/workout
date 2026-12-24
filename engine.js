@@ -340,15 +340,24 @@ const Engine = (() => {
     return advance(w, now);
   }
 
-  // What the easy practice round consists of: the exercises of the first round, one step easier.
-  // Weights and bands stay the same exercise, just lighter.
-  function practice(w) {
+  // For the practice round: a move for the same muscles that needs no equipment, a step below your level
+  // and never harder than where the group starts, such as a normal push-up.
+  function bare(state, own) {
+    const P = progress(state), main = x => (C.LADDERS[x.ladder].main ? 0 : 1);
+    const same = usable(state, []).filter(x => x.slot === own.slot && x.pattern === own.pattern).sort((a, b) => main(a) - main(b));
+    const steps = same.filter(x => x.ladder === same[0].ladder).sort((a, b) => a.rung - b.rung);
+    return steps.filter(x => x.rung < P.ladder[x.ladder].rung && x.rung <= startRung(x.ladder)).pop() || steps[0];
+  }
+
+  // What the easy practice round consists of: the exercises of the first round, one step easier. Bands just pull lighter.
+  // Dumbbell exercises get a bodyweight move instead, so the weight only has to be set once.
+  function practice(w, state) {
     const round = [];
     for (const s of w.steps) if (s.t === 'set') { if (round.includes(s.item)) break; round.push(s.item); }
     const first = round.slice(0, 2).filter(k => w.items[k].status === 'open');
     return first.map(k => {
-      const i = w.items[k], own = EX[i.ex], x = (!own.load && EX[i.prev]) || own;
-      return { x, n: x.mode === 'hold' ? 10 : 5, how: !own.load ? '' : own.kg ? 'light or no weight' : 'light pull' };
+      const i = w.items[k], own = EX[i.ex], x = (own.kg ? bare(state, own) : !own.load && EX[i.prev]) || own;
+      return { x, n: x.mode === 'hold' ? 10 : 5, how: x.kg ? 'without weight' : x.load ? 'light pull' : '' };
     });
   }
 

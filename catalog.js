@@ -326,7 +326,7 @@ const HOW = {
   'arm-circles': 'Stand with your arms out to the sides and draw circles in the air, small ones first, then bigger.',
   'easy-squat': 'A few slow squats to loosen your hips, knees and ankles.',
   'cat-cow': 'On hands and knees, slowly round your back up like a cat, then let your belly sink and look ahead.',
-  'easy-set': 'An easy round of today’s first exercises to get your muscles warm.',
+  'easy-set': 'A few easy reps of today’s first exercises, or of a similar move without weights, to get your muscles warm.',
 };
 
 // Breathing patterns: seconds to breathe in, hold, breathe out, hold. Why these two: docs/adr/0001-home-workout-app.md, section 10.

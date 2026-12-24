@@ -224,7 +224,7 @@ const RESULTS = [];
   });
 
   test('practice round: the first two exercises, one step easier', () => {
-    const s = S({ length: 40 }), w = E.start(E.plan(s, T0), T0, 'a'), p = E.practice(w);
+    const s = S({ length: 40 }), w = E.start(E.plan(s, T0), T0, 'a'), p = E.practice(w, s);
     ok(w.steps.some(x => x.id === 'easy-set')); eq(p.length, 2);
     p.forEach((q, k) => { const i = w.items[k]; eq(q.x.id, E.EX[i.ex].load ? i.ex : i.prev || i.ex); });
     eq(p[0].x.id, 'chair-pushup'); eq(w.steps.filter(x => x.t === 'warm').map(x => x.dur), [30, 30, 30, 30, 60]);
@@ -243,10 +243,18 @@ const RESULTS = [];
     eq(new Set(seen).size, 2); eq(warm(S({ jumps: false }))[0].id, 'march');
     const v = S({ finisher: false }); v.vetoes = ['jumping-jack']; eq(warm(v)[0].id, 'high-knees');
   });
-  test('practice round: weights keep the exercise but go lighter, or stay off', () => {
-    const w = { items: [{ ex: 'db-row', prev: null, status: 'open' }, { ex: 'wall-pushup', prev: null, status: 'open' }], steps: [{ t: 'set', item: 0 }, { t: 'rest', after: 0 }, { t: 'set', item: 1 }, { t: 'rest', after: 1 }, { t: 'set', item: 0 }] };
-    eq(E.practice(w).map(q => [q.x.id, q.how]), [['db-row', 'light or no weight'], ['wall-pushup', '']]);
+  test('practice round: no dumbbell, but the same muscles', () => {
+    const round = (...ids) => ({ items: ids.map(ex => ({ ex, prev: null, status: 'open' })), steps: ids.flatMap((_, k) => [{ t: 'set', item: k }, { t: 'rest', after: k }]).concat({ t: 'set', item: 0 }) });
+    const got = (s, ...ids) => E.practice(round(...ids), s).map(q => [q.x.id, q.how]);
+    eq(got(S(), 'db-shoulder-press', 'db-row'), [['knee-pushup', ''], ['superman', '']]);
+    eq(got(S(), 'db-floor-press', 'band-row'), [['knee-pushup', ''], ['band-row', 'light pull']]);
+    const strong = S(); strong.overrides = [{ at: T0 - DAY, ex: 'archer-pushup' }];
+    eq(got(strong, 'db-shoulder-press', 'db-row'), [['pushup', ''], ['superman', '']]);
+    const hurt = S(); hurt.paused = ['wall-pushup', 'pike-pushup'];
+    eq(got(hurt, 'db-shoulder-press', 'db-row'), [['db-shoulder-press', 'without weight'], ['superman', '']]);
+    for (const x of Object.values(E.EX).filter(x => x.kg)) { const [q] = E.practice(round(x.id), S()); ok(!q.x.needs.length && q.x.slot === x.slot && q.x.pattern === x.pattern, x.id + ' > ' + q.x.id); }
   });
+
 
   const at = (has, over) => { const s = S({ setup: 'p', ...over }); s.setups.p = { name: 'P', has }; return s; };
   test('free rings unlock the ring rows', () => {

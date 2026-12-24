@@ -42,7 +42,7 @@ The finisher is a short circuit of easy, familiar exercises. It never affects st
 
 **Warm-up:** 30 seconds to get moving, 30 seconds of arm circles, then a minute with an easy round of the first two exercises. 40-minute workouts add easy squats and cat-cow.
 
-- **The practice round** matters most. When time is short, a review recommends warming up with the exercise itself and skipping general warm-ups; it also notes that with higher reps, the first ones already act as a warm-up [3].
+- **The practice round** matters most. When time is short, a review recommends warming up with the exercise itself and skipping general warm-ups; it also notes that with higher reps, the first ones already act as a warm-up [3]. Dumbbell exercises get a similar move without equipment, so the weight only has to be set once.
 - **Jumping jacks** are there because they get you moving, not because of strong evidence. One study found stronger leg presses after a general warm-up, but with 13 people and 20 minutes of cycling [11]. High knees replace them when they are in the day's finisher, and marching when jumping exercises are off.
 - **Stretching** is left out: it is only worth prioritising to become more flexible [3]. The first version had inchworms and hip hinges and kept the practice round for 40-minute workouts. That was habit, not evidence.
 

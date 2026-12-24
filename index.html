@@ -226,12 +226,12 @@ a { color: var(--main); }
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <dialog id="breath" tabindex="-1" aria-label="Breathing"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=38"></script>
-<script src="engine.js?v=38"></script>
-<script src="themes.js?v=38"></script>
-<script src="pictos.js?v=38"></script>
-<script src="store.js?v=38"></script>
-<script src="demo.js?v=38"></script>
+<script src="catalog.js?v=39"></script>
+<script src="engine.js?v=39"></script>
+<script src="themes.js?v=39"></script>
+<script src="pictos.js?v=39"></script>
+<script src="store.js?v=39"></script>
+<script src="demo.js?v=39"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -517,7 +517,7 @@ function nextId(w) {
   return !s || s.t === 'wrap' ? null : s.t === 'set' ? w.items[s.item].ex : s.id;
 }
 
-const practiceList = w => `<div class="list" style="margin-top:16px">${Engine.practice(w).map(({ x, n, how }) => `<div class="duo"><div>${picto(pictoOf(x))}<span class="grow">${esc(x.name)}<br><span class="dim sm">${n} ${x.mode === 'hold' ? 'seconds' : 'reps'}${x.sides ? ' per side' : ''}${how ? `, ${how}` : ''}</span></span></div>${info(x.id)}</div>`).join('')}</div>`;
+const practiceList = w => `<div class="list" style="margin-top:16px">${Engine.practice(w, state).map(({ x, n, how }) => `<div class="duo"><div>${picto(pictoOf(x))}<span class="grow">${esc(x.name)}<br><span class="dim sm">${n} ${x.mode === 'hold' ? 'seconds' : 'reps'}${x.sides ? ' per side' : ''}${how ? `, ${how}` : ''}</span></span></div>${info(x.id)}</div>`).join('')}</div>`;
 
 const FEEL = [[-1, 'Too long'], [0, 'Good'], [1, 'Too short']];
 const finAsk = w => Engine.askFin(w).map(id => `<div style="margin-top:20px"><p>${esc(MOVES[id].name)}: how was the time?</p>
