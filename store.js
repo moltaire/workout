@@ -64,7 +64,10 @@ const Store = (() => {
     try {
       const raw = JSON.parse(text), s = clean(raw);
       const a = raw.active;                       // our own unfinished workout, not taken from imports
-      if (isObj(a) && Array.isArray(a.steps) && Array.isArray(a.items) && a.steps[a.i] && a.items.every(i => Engine.EX[i.ex])) s.active = a;
+      if (isObj(a) && Array.isArray(a.steps) && Array.isArray(a.items) && a.steps[a.i] && a.items.every(i => Engine.EX[i.ex])) {
+        a.steps.forEach(x => { if (x.id && !Engine.MOVES[x.id]) x.id = 'arm-circles'; });      // an update may have dropped a move
+        s.active = a;
+      }
       if (isObj(raw.draft) && raw.draft.plan) s.draft = raw.draft;
       return s;
     } catch {

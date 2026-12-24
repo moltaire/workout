@@ -240,11 +240,13 @@ const FINISHERS = [
   { id: 'squat-jump', name: 'Squat jump', impact: 'high', basis: 'guide', src: [db('Freehand_Jump_Squat')], cues: ['Land quietly with soft knees', 'Reset before each jump'] },
 ];
 
+/* Warm-up moves. It starts with jumping jacks from the finishers, or one of the first two here; the engine picks which. */
 const WARMUP = [
+  { id: 'high-knees', name: 'High knees', basis: 'guide', src: [db('High_Knees')], cues: ['Light, quick steps', 'Swing your arms'] },
+  { id: 'march', name: 'March on the spot', basis: 'convention', src: [], cues: ['Lift your knees to hip height', 'Swing your arms'] },
   { id: 'arm-circles', name: 'Arm circles', basis: 'guide', src: ['aceArms', db('Arm_Circles')], cues: ['Start small, then go bigger', 'Both directions'] },
+  { id: 'easy-squat', name: 'Easy squats', basis: 'guide', src: ['aceSquat', db('Bodyweight_Squat')], cues: ['Only as deep as feels good', 'Slow and relaxed'] },
   { id: 'cat-cow', name: 'Cat-cow', basis: 'convention', src: [db('Cat_Stretch')], cues: ['On hands and knees', 'Round and arch slowly with your breath'] },
-  { id: 'hip-hinge', name: 'Hip hinge', basis: 'convention', src: [], cues: ['Hands on your hips, soft knees', 'Push your hips back, back flat'] },
-  { id: 'inchworm', name: 'Inchworm', basis: 'guide', src: [db('Inchworm')], cues: ['Walk your hands out to a plank', 'Walk your feet back in'] },
   { id: 'easy-set', name: 'Easy practice round', basis: 'convention', src: [], cues: ['Do each one once, slow and relaxed', 'Stop well before it gets hard'] },
 ];
 
@@ -319,10 +321,11 @@ const HOW = {
   'jumping-jack': 'Jump your feet apart while swinging your arms overhead, then jump back together.',
   'burpee': 'Squat down, hands on the floor, jump your feet back into a plank, jump them in again, then jump up with your arms high.',
   'squat-jump': 'Squat down and jump straight up. Land softly with bent knees and go into the next one.',
+  'high-knees': 'Run lightly on the spot, lifting your knees towards hip height.',
+  'march': 'Walk on the spot, lifting one knee after the other to hip height. It warms you up without jumping.',
   'arm-circles': 'Stand with your arms out to the sides and draw circles in the air, small ones first, then bigger.',
+  'easy-squat': 'A few slow squats to loosen your hips, knees and ankles.',
   'cat-cow': 'On hands and knees, slowly round your back up like a cat, then let your belly sink and look ahead.',
-  'hip-hinge': 'Stand with soft knees and your hands on your hips. Keep your back flat and push your hips back, as if closing a door with your bum. Then stand tall.',
-  'inchworm': 'Bend forward and put your hands on the floor. Walk them out until you are in a plank, then walk your feet up to your hands.',
   'easy-set': 'An easy round of today’s first exercises to get your muscles warm.',
 };
 

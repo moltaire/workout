@@ -40,6 +40,12 @@ The finisher is a short circuit of easy, familiar exercises. It never affects st
 | 30 min | 2 min | 3 sets each | 3 sets each | 2 sets each | 6 min | 29:20 |
 | 40 min | 3 min | 4 sets each | 4 sets each | 3 sets each | 7 min | 39:20 |
 
+**Warm-up:** 30 seconds to get moving, 30 seconds of arm circles, then a minute with an easy round of the first two exercises. 40-minute workouts add easy squats and cat-cow.
+
+- **The practice round** matters most. When time is short, a review recommends warming up with the exercise itself and skipping general warm-ups; it also notes that with higher reps, the first ones already act as a warm-up [3].
+- **Jumping jacks** are there because they get you moving, not because of strong evidence. One study found stronger leg presses after a general warm-up, but with 13 people and 20 minutes of cycling [11]. High knees replace them when they are in the day's finisher, and marching when jumping exercises are off.
+- **Stretching** is left out: it is only worth prioritising to become more flexible [3]. The first version had inchworms and hip hinges and kept the practice round for 40-minute workouts. That was habit, not evidence.
+
 The estimates assume 80 seconds per set, including rest and changeover. One-sided exercises take longer, so the planner stores a duration per exercise. After three complete workouts it also adjusts to your own pace. If a session would run over, it shortens rest first, then the finisher, then drops rounds.
 
 Length has a default in settings and can be changed for a single day before starting. The finisher can be switched off; at 20 minutes, its time then goes to a third legs + core set.
@@ -105,7 +111,7 @@ Starting level comes from a short first-run check: pick the hardest variation pe
 
 ### 4. Exercises: a curated catalogue, text first
 
-We curate 74 exercises in [catalog.js](../../catalog.js), listed for review in [catalogue.md](../catalogue.md). Technique references are the American Council on Exercise (ACE) and [free-exercise-db](https://github.com/yuhonas/free-exercise-db), where they have a match.
+We curate 75 exercises in [catalog.js](../../catalog.js), listed for review in [catalogue.md](../catalogue.md). Technique references are the American Council on Exercise (ACE) and [free-exercise-db](https://github.com/yuhonas/free-exercise-db), where they have a match.
 
 | Option | Verdict |
 |---|---|
@@ -275,5 +281,6 @@ Checked through abstracts, summaries and press material, not full papers. Verify
 8. Halonen et al. (2024), [Does taking a break matter?](https://pubmed.ncbi.nlm.nih.gov/39364857/) (42 people completed it; [summary by the university](https://jyu.fi/en/news/breaks-in-resistance-training-do-not-impair-long-term-development-in-strength-and-muscle-size))
 9. [Box breathing or six breaths per minute](https://pmc.ncbi.nlm.nih.gov/articles/PMC12622787) (40 students, after high-intensity intervals)
 10. Marchant et al. (2025), [Comparing square, 4-7-8 and 6 breaths-per-minute breathing](https://pubmed.ncbi.nlm.nih.gov/39864026/) (84 students, single session)
+11. Abad et al. (2011), [Combination of general and specific warm-ups improves leg-press one repetition maximum](https://pubmed.ncbi.nlm.nih.gov/21544000/) (13 trained people)
 
 Storage limits: [web.dev on browser storage](https://web.dev/articles/storage-for-the-web), [WebKit bug 209501](https://bugs.webkit.org/show_bug.cgi?id=209501)

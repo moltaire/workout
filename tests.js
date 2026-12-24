@@ -229,9 +229,23 @@ const RESULTS = [];
     p.forEach((q, k) => { const i = w.items[k]; eq(q.x.id, E.EX[i.ex].load ? i.ex : i.prev || i.ex); });
     eq(p[0].x.id, 'chair-pushup'); eq(w.steps.filter(x => x.t === 'warm').map(x => x.dur), [30, 30, 30, 30, 60]);
   });
-  test('practice round: weights keep the exercise but go lighter', () => {
+  const warm = s => E.start(E.plan(s, T0), T0, 'a').steps.filter(x => x.t === 'warm');
+  test('warm-up: get moving first, practice round last, at every length', () => {
+    for (const length of E.LENGTHS) {
+      const w = warm(S({ length, finisher: false })), ids = w.map(x => x.id);
+      eq([ids[0], ids[ids.length - 1]], ['jumping-jack', 'easy-set']); eq(w.reduce((n, x) => n + x.dur, 0), length > 30 ? 180 : 120);
+      ok(ids.every(id => E.MOVES[id] && C.HOW[id]));
+    }
+  });
+  test('warm-up: high knees when jumping jacks are in the finisher, marching when jumps are off', () => {
+    const s = S(), seen = [];
+    for (let i = 0; i < 8; i++) { const p = E.plan(s, T0); eq(p.warmup[0], p.moves.includes('jumping-jack') ? 'high-knees' : 'jumping-jack'); seen.push(p.warmup[0]); s.log.push(sess(i, item('squat', [10, 10], 10))); }
+    eq(new Set(seen).size, 2); eq(warm(S({ jumps: false }))[0].id, 'march');
+    const v = S({ finisher: false }); v.vetoes = ['jumping-jack']; eq(warm(v)[0].id, 'high-knees');
+  });
+  test('practice round: weights keep the exercise but go lighter, or stay off', () => {
     const w = { items: [{ ex: 'db-row', prev: null, status: 'open' }, { ex: 'wall-pushup', prev: null, status: 'open' }], steps: [{ t: 'set', item: 0 }, { t: 'rest', after: 0 }, { t: 'set', item: 1 }, { t: 'rest', after: 1 }, { t: 'set', item: 0 }] };
-    eq(E.practice(w).map(q => [q.x.id, q.how]), [['db-row', 'light weight'], ['wall-pushup', '']]);
+    eq(E.practice(w).map(q => [q.x.id, q.how]), [['db-row', 'light or no weight'], ['wall-pushup', '']]);
   });
 
   const at = (has, over) => { const s = S({ setup: 'p', ...over }); s.setups.p = { name: 'P', has }; return s; };

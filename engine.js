@@ -263,10 +263,19 @@ const Engine = (() => {
       const k = Math.min(fin > 4 ? 3 : 2, moves.length), start = state.log.length * k;
       for (let i = 0; i < k; i++) out.moves.push(moves[(start + i) % moves.length].id);
     } else out.fin = 0;
+    out.warmup = warmup(state, out);
     const secs = finWork(state);
     out.work = Object.fromEntries(out.moves.map(id => [id, secs[id] || WORK]));
     out.stopgap = out.items.some(i => C.LADDERS[EX[i.ex].ladder].stopgap);
     return fit(out, length * 60, pace(state));
+  }
+
+  // Get moving, loosen up, then an easy round of the first exercises, which has the best evidence (ADR 0001, section 2).
+  // No jumping jacks if they come up again in today's finisher.
+  function warmup(state, p) {
+    const jacks = !p.moves.includes('jumping-jack') && !blocked(state, 'jumping-jack');
+    const first = !state.settings.jumps ? 'march' : jacks ? 'jumping-jack' : 'high-knees';
+    return [first, 'arm-circles', ...(p.warm > 2 ? ['easy-squat', 'cat-cow'] : []), 'easy-set'];
   }
 
   // Trim rest, then finisher, then rounds until the session fits.
@@ -315,9 +324,8 @@ const Engine = (() => {
 
   function start(p, now, id) {
     const steps = [];
-    const warm = C.WARMUP.slice(0, p.warm > 2 ? 5 : 4);
-    const share = m => (m.id === 'easy-set' ? 2 : 1), shares = warm.reduce((n, m) => n + share(m), 0);   // two exercises need more time
-    warm.forEach(m => steps.push({ t: 'warm', id: m.id, dur: Math.round(p.warm * 60 * share(m) / shares) }));
+    const share = id => (id === 'easy-set' ? 2 : 1), shares = p.warmup.reduce((n, id) => n + share(id), 0);   // two exercises need more time
+    p.warmup.forEach(id => steps.push({ t: 'warm', id, dur: Math.round(p.warm * 60 * share(id) / shares) }));
     for (const pair of p.pairs)
       for (let r = 0; r < pair.rounds; r++)
         for (const i of pair.items) steps.push({ t: 'set', item: i }, { t: 'rest', after: i, dur: restFor(p, pair) });
@@ -340,7 +348,7 @@ const Engine = (() => {
     const first = round.slice(0, 2).filter(k => w.items[k].status === 'open');
     return first.map(k => {
       const i = w.items[k], own = EX[i.ex], x = (!own.load && EX[i.prev]) || own;
-      return { x, n: x.mode === 'hold' ? 10 : 5, how: !own.load ? '' : own.kg ? 'light weight' : 'light pull' };
+      return { x, n: x.mode === 'hold' ? 10 : 5, how: !own.load ? '' : own.kg ? 'light or no weight' : 'light pull' };
     });
   }
 

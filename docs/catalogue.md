@@ -2,10 +2,10 @@
 
 Generated from `catalog.js` by `tools/build-catalogue-doc.js`. Edit the data, not this file.
 
-**74 exercises:** 61 for strength, 8 for finishers, 5 for warm-ups.
+**75 exercises:** 61 for strength, 8 for finishers, 6 for warm-ups.
 
 - **Order:** each table runs from easy to hard. The app moves you down the table as you progress, unless noted.
-- **Sources:** 40 exercises have a matching reference. 34 are marked *convention*: common coaching practice without a direct source. A link beside *convention* covers a closely related exercise.
+- **Sources:** 41 exercises have a matching reference. 34 are marked *convention*: common coaching practice without a direct source. A link beside *convention* covers a closely related exercise.
 - **Reference quality:** ACE is a professional certification body. free-exercise-db is a community dataset, useful as a description but not as scientific evidence. ACE pages were found through search and not read in full.
 - **Rep ranges and the order of exercises** are design judgement, apart from the push-up loads measured by Ebben et al.
 
@@ -195,10 +195,13 @@ These take turns. You progress by adding resistance, not by moving down the tabl
 
 ## Warm-up
 
+Starts with jumping jacks (see Finishers), high knees or marching, and ends with the easy practice round. Easy squats and cat-cow only come up in 40-minute workouts.
+
 | Exercise | How it works | Cues | Source |
 |---|---|---|---|
+| **High knees** | Run lightly on the spot, lifting your knees towards hip height. | Light, quick steps. Swing your arms. | [free-exercise-db: High Knees](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/High_Knees.json) |
+| **March on the spot** | Walk on the spot, lifting one knee after the other to hip height. It warms you up without jumping. | Lift your knees to hip height. Swing your arms. | *convention* |
 | **Arm circles** | Stand with your arms out to the sides and draw circles in the air, small ones first, then bigger. | Start small, then go bigger. Both directions. | [ACE: Arm circles](https://www.acefitness.org/education-and-resources/lifestyle/exercise-library/217/arm-circles/)<br>[free-exercise-db: Arm Circles](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Arm_Circles.json) |
+| **Easy squats** | A few slow squats to loosen your hips, knees and ankles. | Only as deep as feels good. Slow and relaxed. | [ACE: Bodyweight squat](https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/)<br>[free-exercise-db: Bodyweight Squat](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Bodyweight_Squat.json) |
 | **Cat-cow** | On hands and knees, slowly round your back up like a cat, then let your belly sink and look ahead. | On hands and knees. Round and arch slowly with your breath. | *convention*<br>[free-exercise-db: Cat Stretch](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Cat_Stretch.json) |
-| **Hip hinge** | Stand with soft knees and your hands on your hips. Keep your back flat and push your hips back, as if closing a door with your bum. Then stand tall. | Hands on your hips, soft knees. Push your hips back, back flat. | *convention* |
-| **Inchworm** | Bend forward and put your hands on the floor. Walk them out until you are in a plank, then walk your feet up to your hands. | Walk your hands out to a plank. Walk your feet back in. | [free-exercise-db: Inchworm](https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Inchworm.json) |
 | **Easy practice round** | An easy round of today’s first exercises to get your muscles warm. | Do each one once, slow and relaxed. Stop well before it gets hard. | *convention* |
