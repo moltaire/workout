@@ -58,6 +58,8 @@ dialog:focus { outline: none; }
 main { overflow-x: clip; }          /* the slide after a swipe must not make the page wider */
 .gear { position: absolute; top: calc(env(safe-area-inset-top) + 18px); right: 10px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--dim); }
 .gear[aria-expanded=true] { color: var(--main); }
+.now { font-size: 22px; font-weight: 700; line-height: 23px; }
+.cog { width: 44px; height: 44px; display: grid; place-items: center; margin: 0 -8px 0 -4px; }
 .titled { display: flex; align-items: center; justify-content: space-between; }
 .num { color: var(--dim); white-space: nowrap; }
 .label { color: var(--dim); font-size: 14px; margin: 20px 0 8px; }
@@ -193,12 +195,12 @@ a { color: var(--main); }
 <dialog id="sheet" tabindex="-1" aria-label="Options"></dialog>
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=33"></script>
-<script src="engine.js?v=33"></script>
-<script src="themes.js?v=33"></script>
-<script src="pictos.js?v=33"></script>
-<script src="store.js?v=33"></script>
-<script src="demo.js?v=33"></script>
+<script src="catalog.js?v=34"></script>
+<script src="engine.js?v=34"></script>
+<script src="themes.js?v=34"></script>
+<script src="pictos.js?v=34"></script>
+<script src="store.js?v=34"></script>
+<script src="demo.js?v=34"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -279,6 +281,8 @@ infoBox.addEventListener('close', () => {
 /* ---------- sound and screen ---------- */
 let audio = null, lock = null;
 function wakeAudio() {
+  // Beeps mix with music and stay silent on mute. Without this, iPhones may keep the mode of a video watched in between, which pauses music.
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch { /* not supported */ }
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); } catch { /* no sound */ }
 }
 function beep(f = 880, len = .18) {
@@ -398,14 +402,23 @@ function sheetSwap(k, from) {
 
 /* ---------- workout ---------- */
 // When to stop: right under the goal, so it doesn't repeat the number.
-const aim = (i, x) => !Engine.isLast(i) ? 'Then stop, save your energy' : x.mode === 'hold' ? 'Keep going until your form slips' : 'Keep going, stop 1 or 2 before your limit';
+const aim = (i, x) => x.mode === 'hold' ? (x.sides ? 'Both sides in a row, with 5 seconds to switch' : 'You get 5 seconds to get ready') : Engine.isLast(i) ? 'Keep going, stop 1 or 2 before your limit' : 'Then stop, save your energy';
 const did = (x, n) => `${n} ${x.mode === 'hold' ? (n === 1 ? 'second' : 'seconds') : n === 1 ? 'rep' : 'reps'}${x.sides ? ' per side' : ''}`;
 let fixing = null;                   // the rest step whose set is being corrected
-// A running hold counts down to the goal, then up again as a bonus.
-function holdView(i) {
-  const goal = i.target;
-  const s = Math.floor((now() - hold.at) / 1000), over = s >= goal;
-  return { label: !over ? 'Hold' : Engine.isLast(i) ? 'Goal reached! Bonus time' : 'Goal reached! You can stop', text: over ? `+${s - goal}` : goal - s, left: goal - s };
+/* A hold runs by itself after one tap: get ready, hold, and for one-sided exercises switch and hold again.
+   hold = { ready, side, end, secs, first }; first is what side 1 managed, which is also the goal for side 2. */
+const READY = 5;
+const holdLeft = () => Math.max(0, Math.ceil((hold.end - now()) / 1000));
+const getReady = (side, secs) => { hold = { ready: true, side, end: now() + READY * 1000, secs }; };
+function holdSay(text) { beep(1040, .35); flash(); say(text); }
+function holdNext(early) {
+  const w = state.active, i = w.items[Engine.step(w).item], x = EX[i.ex];
+  if (hold.ready) { hold = { ...hold, ready: false, end: now() + hold.secs * 1000 }; holdSay('Go'); return; }
+  const secs = early ? Math.max(1, Math.round(hold.secs - (hold.end - now()) / 1000)) : hold.secs;
+  if (x.sides && hold.side === 1) { getReady(2, secs); holdSay('Switch sides'); return; }
+  hold = null;
+  Engine.logSet(w, secs, now());                         // side 2 never runs longer than side 1, so this is the weaker one
+  if (early) beep(1040, .35); else holdSay(spoken(w));
 }
 function setValue(w) {
   if (valueAt === w.i) return;
@@ -435,10 +448,24 @@ const FEEL = [[-1, 'Too long'], [0, 'Good'], [1, 'Too short']];
 const finAsk = w => Engine.askFin(w).map(id => `<div style="margin-top:20px"><p>${esc(MOVES[id].name)}: how was the time?</p>
   <div class="trio">${FEEL.map(([f, t]) => btn('feel', t, '', `data-k="${id}" data-v="${f}" aria-pressed="false"`)).join('')}</div></div>`).join('');
 
+// The set just logged, with a way to correct it: while resting, or at the end if no rest follows.
+function justDone(w) {
+  const s = Engine.step(w), before = w.steps[w.i - 1];
+  const k = s.t === 'rest' ? s.after : s.t === 'wrap' && before && before.t === 'set' ? before.item : null;
+  return k != null && w.items[k].sets.length ? w.items[k] : null;
+}
+function youDid(w) {
+  const i = justDone(w);
+  if (!i) return '';
+  const text = `You did ${did(EX[i.ex], i.sets[i.sets.length - 1])}`;
+  return fixing !== w.i ? `<p class="change">${text} · <button data-act="fixopen">Change</button></p>`
+    : `<div class="step thin"><button data-act="fix" data-v="-1" aria-label="Less">−</button><b>${text}</b><button data-act="fix" data-v="1" aria-label="More">+</button></div>`;
+}
+
 function viewPlay() {
   const w = state.active, s = Engine.step(w), pct = Math.round(w.i / (w.steps.length - 1) * 100);
   setValue(w);
-  const head = `<div class="row"><div class="bar grow" role="progressbar" aria-valuenow="${pct}" aria-label="Workout progress"><i style="width:${pct}%"></i></div><button data-act="leave" class="dim" style="padding:0 0 0 8px">End</button></div>`;
+  const head = `<div class="row"><div class="bar grow" role="progressbar" aria-valuenow="${pct}" aria-label="Workout progress"><i style="width:${pct}%"></i></div><button data-act="playset" class="dim cog" aria-label="Settings">${settingsIcon}</button><button data-act="leave" class="dim" style="padding:0 0 0 8px">End</button></div>`;
   const time = `<div class="big" id="clock">${clock(Engine.left(w, now()))}</div>`;
   const paused = w.timer && w.timer.left != null;
   const ctrl = skip => `<div class="row"><button class="btn" data-act="pause">${paused ? 'Resume' : 'Pause'}</button><button class="btn" data-act="next">${skip}</button></div>`;
@@ -452,22 +479,21 @@ function viewPlay() {
     mid = `<p class="dim">Breathe</p><div style="margin-top:8px">${time}</div><div class="titled" style="margin-top:12px"><p>Next: <b>${esc(upNext(w))}</b></p>${nextId(w) ? info(nextId(w)) : ''}</div>${finAsk(w)}`;
     foot = ctrl('Skip');
   } else if (s.t === 'rest') {
-    const i = w.items[s.after], x = EX[i.ex], last = i.sets[i.sets.length - 1];
+    
     mid = `<p class="dim">Rest</p><div style="margin-top:8px">${time}</div><div class="titled" style="margin-top:12px"><p>Next: <b>${esc(upNext(w))}</b></p>${nextId(w) ? info(nextId(w)) : ''}</div>`;
-    foot = `${last == null ? '' : fixing !== w.i ? `<p class="change">You did ${did(x, last)} · <button data-act="fixopen">Change</button></p>` : `<div class="step thin"><button data-act="fix" data-v="-1" aria-label="Less">−</button><b>You did ${did(x, last)}</b><button data-act="fix" data-v="1" aria-label="More">+</button></div>`}${ctrl('Skip rest')}`;
+    foot = `${youDid(w)}${ctrl('Skip rest')}`;
   } else if (s.t === 'set') {
-    const i = w.items[s.item], x = EX[i.ex], isHold = x.mode === 'hold', going = hold && !hold.ready;
+    const i = w.items[s.item], x = EX[i.ex], isHold = x.mode === 'hold';
     mid = `<p class="dim">${Engine.isLast(i) ? 'Last set' : `Set ${i.sets.length + 1} of ${i.planned}`}</p><div class="titled"><h1>${esc(x.name)}</h1>${info(x.id)}</div>
-      <div class="row" style="margin-top:8px"><div class="grow"><span class="big" id="clock">${going ? holdView(i).text : i.target + (Engine.isLast(i) ? '+' : '')}</span> <span class="unit">${isHold ? (x.sides ? 'sec' : 'seconds') : 'reps'}${x.sides ? (hold ? `, side ${hold.side}` : ' per side') : ''}</span></div>${picto(pictoOf(x), 72)}</div><p id="tlabel" style="margin-top:6px">${going ? holdView(i).label : aim(i, x)}</p>${cues(x)}
+      <div class="row" style="margin-top:8px"><div class="grow"><span class="big" id="clock">${hold ? holdLeft() : i.target + (Engine.isLast(i) ? '+' : '')}</span> <span class="unit">${isHold ? (x.sides ? 'sec' : 'seconds') : 'reps'}${x.sides ? (hold ? `, side ${hold.side}` : ' per side') : ''}</span></div>${picto(pictoOf(x), 72)}</div><p id="tlabel"${hold ? ' class="now"' : ''} style="margin-top:6px">${!hold ? aim(i, x) : !hold.ready ? 'Hold' : hold.side === 2 ? 'Switch sides' : 'Get ready'}</p>${cues(x)}
       ${x.needs.length ? `<button data-act="spot" data-v="${x.id}" class="note" style="margin-top:16px;text-align:left">${state.spots[x.id] ? `Your note: ${esc(state.spots[x.id])}` : 'Add a note'}</button>` : ''}`;
     foot = `${x.kg ? `<div class="step thin"><button data-act="kg" data-v="-1" aria-label="Less weight">−</button><b>${i.kg ? `${i.kg} kg` : 'Set your weight'}</b><button data-act="kg" data-v="1" aria-label="More weight">+</button></div>` : ''}
-      ${isHold ? btn('hold', going ? 'Stop' : hold ? 'Start side 2' : 'Start timer', '', 'style="margin-bottom:10px"') : ''}
-      <div class="step"${going ? ' style="visibility:hidden"' : ''}><button data-act="val" data-v="-1" aria-label="I did less">−</button><b id="val"><span class="did">I did</span> ${value} ${isHold ? 's' : value === 1 ? 'rep' : 'reps'}</b><button data-act="val" data-v="1" aria-label="I did more">+</button></div>
-      ${btn('done', 'Done', 'go')}
-      <button class="btn quiet" data-act="menu">Can’t do this one?</button>`;
+      ${isHold ? btn('hold', !hold ? 'Start' : hold.ready ? 'Cancel' : 'Stop', hold ? '' : 'go', 'style="min-height:56px"') : `<div class="step"><button data-act="val" data-v="-1" aria-label="I did less">−</button><b id="val"><span class="did">I did</span> ${value} ${value === 1 ? 'rep' : 'reps'}</b><button data-act="val" data-v="1" aria-label="I did more">+</button></div>
+      ${btn('done', 'Done', 'go')}`}
+      <button class="btn quiet" data-act="menu"${hold ? ' style="visibility:hidden"' : ''}>Can’t do this one?</button>`;
   } else {
     mid = `<h1>Nice work!</h1>${finAsk(w)}`;
-    foot = btn('finish', 'Save workout', 'go');
+    foot = `${youDid(w)}${btn('finish', 'Save workout', 'go')}`;
   }
   return `<div class="play">${head}<div class="mid">${mid}</div>${foot}</div>`;
 }
@@ -541,6 +567,10 @@ function sheetSession(id) {
 }
 
 /* ---------- settings ---------- */
+const soundChecks = () => check('toggle', 'sound', 'Sounds', state.settings.sound, 'Off when your phone is on mute')
+  + check('toggle', 'voice', 'Voice (experimental)', state.settings.voice, 'Says what’s next when a timer ends. May pause your music, so try it with some playing.');
+// During a workout only what can change right away. Timers keep running.
+const sheetSound = () => openSheet(`<h1>Settings</h1><div class="list" style="margin:16px 0">${soundChecks()}</div><p class="dim sm" style="margin-bottom:16px">You’ll find the rest in Settings after the workout.</p>${btn('close', 'Back to the workout', 'go')}`);
 function viewSettings() {
   const s = state.settings, nm = id => esc((EX[id] || MOVES[id] || { name: id }).name);
   const back = (ids, act) => ids.map(id => `<div><span class="grow">${nm(id)}</span><button data-act="${act}" data-v="${esc(id)}" style="color:var(--main)">Bring back</button></div>`).join('');
@@ -549,8 +579,7 @@ function viewSettings() {
     <h2>Workout</h2><div class="list">
       ${check('toggle', 'finisher', 'Finisher', s.finisher, 'A short, fast circuit at the end. Not in 15-minute workouts.')}
       ${check('toggle', 'jumps', 'Jumping exercises', s.jumps, 'Turn off if you have neighbours below or sore knees')}
-      ${check('toggle', 'sound', 'Sounds', s.sound, 'Off when your phone is on mute')}
-      ${check('toggle', 'voice', 'Voice (experimental)', s.voice, 'Says what’s next when a timer ends. May pause your music, so try it with some playing.')}</div>
+      ${soundChecks()}</div>
     <p class="label">Weight steps (kg)</p>${seg('kgstep', [0.5, 1, 2, 2.5, 4, 5].map(x => [x, x]), s.kgStep)}
     <h2>Equipment</h2><div class="list">${Object.entries(state.setups).map(([id, x]) => `<button data-act="editsetup" data-v="${esc(id)}"><span class="grow">${esc(x.name)}<br><span class="dim sm">${x.has.map(h => esc(CATALOG.EQUIPMENT[h])).join(', ') || 'No equipment'}</span></span></button>`).join('')}<button data-act="addsetup" style="color:var(--main)">Add a place</button></div>
     ${state.paused.length ? `<h2>Paused (pain)</h2><div class="list">${back(state.paused, 'unpause')}</div><p class="dim sm" style="margin-top:8px">If it keeps hurting, get it checked.</p>` : ''}
@@ -645,7 +674,7 @@ const settingsIcon = '<svg width="28" height="28" viewBox="0 0 64 64" fill="none
 let shown = '';
 function paint() {
   const t = state.active ? Engine.step(state.active).t : '', id = THEMES[state.settings.theme] ? state.settings.theme : DEFAULT_THEME;
-  const phase = ['warm', 'set', 'fin'].includes(t) ? 'work' : ['rest', 'gap'].includes(t) ? 'rest' : '';
+  const phase = hold && hold.ready ? 'rest' : ['warm', 'set', 'fin'].includes(t) ? 'work' : ['rest', 'gap'].includes(t) ? 'rest' : '';
   const c = themeColours(id, phase), root = document.documentElement;
   for (const k in c) root.style.setProperty('--' + k, c[k]);
   // Flash white, or black where the screen is too bright for white to show.
@@ -677,13 +706,6 @@ const drop1 = (list, id) => list.filter(x => x !== id);
 const add1 = (list, id) => (list.includes(id) ? list : [...list, id]);
 const exportName = () => { const d = new Date(); return `workout-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; };
 const ask = (title, text, act, label, data = '') => openSheet(`<h1>${esc(title)}</h1><p class="dim" style="margin:8px 0 20px">${esc(text)}</p><div class="stack">${btn(act, label, 'warn', data)}${btn('close', 'Cancel', 'quiet')}</div>`);
-
-function endHold() {
-  const w = state.active, x = EX[w.items[Engine.step(w).item].ex];
-  const secs = Math.max(1, Math.round((now() - hold.at) / 1000));
-  value = hold.first ? Math.min(hold.first, secs) : secs;
-  hold = x.sides && hold.side === 1 ? { ready: true, side: 2, first: secs } : null;
-}
 
 const ACT = {
   tab: d => { tab = d.v; picker = ''; },
@@ -721,11 +743,12 @@ const ACT = {
   val: d => { const w = state.active, x = EX[w.items[Engine.step(w).item].ex]; value = Math.max(0, value + +d.v); },
   kg: d => { const w = state.active, i = w.items[Engine.step(w).item]; i.kg = Math.max(0, Math.round(((i.kg || 0) + d.v * i.kgStep) * 100) / 100) || null; },
   fixopen: () => { fixing = state.active.i; },
-  fix: d => { const w = state.active, i = w.items[Engine.step(w).after], n = i.sets.length - 1; i.sets[n] = Math.max(0, i.sets[n] + +d.v); },
-  hold: () => { if (hold && !hold.ready) endHold(); else hold = { at: now(), side: hold ? 2 : 1, first: hold ? hold.first : 0, beeped: false }; },
-  done: () => { if (hold && !hold.ready) endHold(); Engine.logSet(state.active, value, now()); },
+  fix: d => { const i = justDone(state.active), n = i.sets.length - 1; i.sets[n] = Math.max(0, i.sets[n] + +d.v); },
+  hold: () => { if (!hold) getReady(1, state.active.items[Engine.step(state.active).item].target); else if (hold.ready) hold = null; else holdNext(true); },
+  done: () => { Engine.logSet(state.active, value, now()); },
   feel: d => { Engine.setFeel(state.active, d.k, +d.v); },
   menu: sheetMenu,
+  playset: sheetSound,
   spot: d => openSheet(`<h1>Your note</h1><p class="dim" style="margin:4px 0 16px">Anything to remember for next time, like where your feet go.</p>
     <input type="text" id="spot" maxlength="80" aria-label="Your note for ${esc(EX[d.v].name)}" data-v="${d.v}" value="${esc(state.spots[d.v] || '')}"><div style="margin-top:16px">${btn('close', 'Done', 'go')}</div>`),
   skip: () => { const w = state.active; Engine.drop(w, Engine.step(w).item, 'skipped', now()); closeSheet(); },
@@ -843,12 +866,13 @@ setInterval(() => {
     c.textContent = clock(l);
     if (s !== lastSecond && w.timer.left == null && s <= 3 && s > 0) { beep(660, .1); pulse(c); }
     lastSecond = s;
-  } else if (hold && !hold.ready && c) {
-    const v = holdView(w.items[Engine.step(w).item]);
-    c.textContent = v.text; $('#tlabel').textContent = v.label;
-    if (v.left !== lastSecond && v.left <= 3 && v.left > 0) { beep(660, .1); pulse(c); }
-    lastSecond = v.left;
-    if (!hold.beeped && v.left <= 0) { hold.beeped = true; beep(1040, .35); flash(); say('Goal reached'); }
+  } else if (hold && c) {
+    if (now() - hold.end > 10000) { hold = null; render(); return; }       // the phone was away or locked: start this one again
+    const s = holdLeft();
+    if (!s) { holdNext(); save(); render(); return; }
+    c.textContent = s;
+    if (s !== lastSecond && s <= 3) { beep(660, .1); pulse(c); }
+    lastSecond = s;
   }
 }, 200);
 

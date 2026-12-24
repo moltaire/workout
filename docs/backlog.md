@@ -13,4 +13,4 @@ Ideas, not promises. Nothing here is started.
 ## To check on a real iPhone
 
 - Voice: does music get quieter or stop, does it come back, is the voice audible on mute?
-- Flash at zero: noticeable without looking straight at the screen?
+- Music: does it keep playing after watching an exercise video in between?

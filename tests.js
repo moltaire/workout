@@ -13,7 +13,7 @@ const RESULTS = [];
   const names = p => p.items.map(i => i.ex);
   const slots = p => p.items.map(i => E.EX[i.ex].slot);
   // Runs a planned workout to the end; `reps` decides each set.
-  const run = (state, p, now, reps = i => i.target + (E.isLast(i) ? (E.EX[i.ex].mode === 'hold' ? 10 : 2) : 0)) => {
+  const run = (state, p, now, reps = i => i.target + (E.isLast(i) ? 2 : 0)) => {
     const w = E.start(p, now, 'w' + now);
     let guard = 0;
     while (E.step(w).t !== 'wrap' && guard++ < 300) {
@@ -90,7 +90,14 @@ const RESULTS = [];
     eq(after(p(6, 12, 9)).ex.pushup.target, 8); eq(after(p(12, 9, 6)).ex.pushup.target, 6);
   });
   test('far past the range with nothing left: no jump', () => eq(after(sess(0, item('pushup', [20, 15], 6, { effort: 0, next: 'diamond-pushup' }))).ladder.pushup.rung, E.EX.pushup.rung));
-  test('hold goals stay on round numbers', () => { eq(after(sess(0, item('plank', [32, 36], 20))).ex.plank.target, 30); eq([21, 24, 25, 30].map(n => after(sess(0, item('plank', [20, n], 20))).ex.plank.target), [20, 20, 25, 25]); });
+  test('hold goals stay on round numbers', () => { eq(after(sess(0, item('plank', [32, 36], 20))).ex.plank.target, 30); eq([21, 24, 25, 30].map(n => after(sess(0, item('plank', [20, n], 20))).ex.plank.target), [25, 25, 25, 25]); });
+  test('holds: the goal held in every set adds 5 seconds, otherwise it stays', () => { eq([[20, 20, 20], [20, 20, 19], [15, 20, 20]].map(v => after(sess(0, item('plank', v, 20))).ex.plank.target), [25, 20, 20]); });
+  test('holds: the top of the range has to be held, not just come next', () => {
+    const next = { next: 'long-plank' }, at = v => (d => sess(d, item('plank', [v, v], v, next)));
+    const P = after(at(40)(0), at(45)(3)); eq([P.ex.plank.target, P.ex.plank.top, P.ladder.front.rung], [45, 1, E.EX.plank.rung]);
+    eq(after(at(45)(0), at(45)(3)).ladder.front.rung, E.EX['long-plank'].rung);
+  });
+  test('holds have no open last set', () => ok(!E.isLast({ ex: 'plank', planned: 3, sets: [20, 20] }) && E.isLast({ ex: 'pushup', planned: 3, sets: [6, 6] })));
   test('finisher: too long shortens today and next time, within limits', () => {
     const s = S(), p = E.plan(s, T0), id = p.moves[0], w = E.start(p, T0, 'a'), at = () => w.steps.filter(x => x.t === 'fin' && x.id === id).map(x => x.dur);
     w.i = w.steps.findIndex(x => x.t === 'gap'); eq(E.askFin(w), [id]); eq(at(), [40, 40]);

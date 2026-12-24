@@ -57,13 +57,16 @@ This meets the minimum of 4 weekly sets per muscle group suggested by a review o
 
 Each exercise sits on a **ladder** of increasingly hard variations, for example incline push-up → push-up → feet-elevated push-up → archer push-up.
 
-**Only the last set of an exercise is open-ended.** In the earlier sets you stop at the goal. In the last one you go past it if you can, and stop with one or two good reps left, or when a hold loses its form. The screen says which kind of set it is. That one set replaces the earlier question "how many more could you have done?". Workouts logged with that question still count: the answer is converted to reps.
+**Only the last set of an exercise is open-ended.** In the earlier sets you stop at the goal. In the last one you go past it if you can, and stop with one or two good reps left. The screen says which kind of set it is. That one set replaces the earlier question "how many more could you have done?". Workouts logged with that question still count: the answer is converted to reps.
 
 After each set you confirm the reps, prefilled with the goal.
+
+**Holds always end at the goal,** because reaching for the phone in the middle of a plank ruins it. One tap starts 5 seconds to get ready, then the hold; one-sided exercises get 5 seconds to switch and repeat it. The set is saved by itself and can be corrected on the next screen. If the sides differ, the shorter one counts. In return, a goal that is much too easy rises more slowly.
 
 | What happened | What the app does next time |
 |---|---|
 | Last set past the goal | The goal moves halfway to what you did |
+| Hold: goal held in every set | 5 seconds more |
 | Last set at the goal or below | Same goal again |
 | Last set at the top of the range, twice in a row | More resistance if available, otherwise the next rung |
 | Last set at least 25% past the top of the range | The same, right away |
@@ -78,7 +81,7 @@ After 4 weeks, the first workout has 2 sets per exercise, no finisher, weights o
 
 Losses grow with the length of the break [7]. In a small trial with previously untrained adults, strength lost over 10 weeks was back after about 5 weeks of training [8]. So the app reduces the first workout rather than your level. The cut-offs of 2, 4, 6 and 12 weeks are **our design judgement**.
 
-Hold goals are multiples of 5 seconds; what you held is logged to the second. The clock counts down to the goal, then counts bonus seconds. Dumbbell and band exercises gain resistance instead of changing rung, and their variations take turns.
+Hold goals are multiples of 5 seconds; what you held is logged to the second. Dumbbell and band exercises gain resistance instead of changing rung, and their variations take turns.
 
 Within a slot, main ladders such as push-ups and ring rows get two sessions out of three. The third goes to a variation. That repeats exercises often enough to progress without becoming monotonous.
 
@@ -210,7 +213,7 @@ The place shows its equipment as pictograms. Tapping it opens a list of all plac
 
 Every timer signals its end twice: with sound, and visually, by a pulsing number in the last 3 seconds and a flash at zero. iPhones silence web audio on mute. Playing through mute would mean acting as a media app, which would probably pause the user's music, so we chose the visual signal instead. Vibration is not available to web apps on iPhone.
 
-Music must keep playing during a workout. An optional, experimental voice (off by default) uses the phone's built-in speech and announces the next step when a timer ends. WebKit's source puts speech on a separate, mixable audio session, but that change is recent (November 2026) and older versions may pause the music. Whether speech is audible on mute is unconfirmed. Both need a check on a real iPhone, which is why switching it on plays a sample.
+Music must keep playing during a workout. The app therefore sets its audio session to `ambient`, which mixes with music and stays silent on mute. An optional, experimental voice (off by default) uses the phone's built-in speech and announces the next step when a timer ends. WebKit's source puts speech on a separate, mixable audio session, but that change is recent (November 2026) and older versions may pause the music. Whether speech is audible on mute is unconfirmed. Both need a check on a real iPhone, which is why switching it on plays a sample.
 
 After a workout, each exercise shows an arrow for what changes next time (up, same or down), plus a comparison with the last time when sets and weight match. Level-ups are highlighted. Past workouts show the same.
 

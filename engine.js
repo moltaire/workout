@@ -81,8 +81,10 @@ const Engine = (() => {
     const unit = x.mode === 'hold' ? 's' : 'reps';
     const moved = () => { const d = s.target - t; if (d) s.change = { dir: Math.sign(d), label: `${d > 0 ? '+' : '−'}${Math.abs(d)} ${Math.abs(d) === 1 && unit === 'reps' ? 'rep' : unit}` }; };
 
+    // Holds end at the goal, so holding it in every set is enough for the next 5 seconds.
+    const met = x.mode === 'hold' && item.sets.every(v => v >= t);
     // The goal moves halfway to what the last set showed. Holds stay on multiples of 5.
-    const halfway = Math.min(hi, Math.max(t, lo, Math.round((t + shown) / 2 / step) * step));
+    const halfway = Math.min(hi, Math.max(t, lo, Math.round((t + (met ? Math.max(shown, t + step) : shown)) / 2 / step) * step));
     if (shown >= hi) {
       s.top++; s.low = 0; s.target = halfway;
       if (s.top >= 2 || shown >= hi * FAR) harder(P, x, s, item);
@@ -97,9 +99,9 @@ const Engine = (() => {
       return;
     }
     s.low = 0;
-    s.target = shown > t ? halfway : Math.min(hi, Math.max(lo, t));
+    s.target = met || shown > t ? halfway : Math.min(hi, Math.max(lo, t));
     moved();
-    s.note = s.target > t ? `Up to ${s.target} ${unit}.` : shown >= t ? 'Go past the goal in the last set to move it up.' : 'Not there yet, so the goal stays.';
+    s.note = s.target > t ? `Up to ${s.target} ${unit}.` : x.mode === 'hold' ? 'Hold the goal in every set to move it up.' : shown >= t ? 'Go past the goal in the last set to move it up.' : 'Not there yet, so the goal stays.';
   }
 
   function harder(P, x, s, item) {
@@ -379,8 +381,8 @@ const Engine = (() => {
     return advance(w, now);
   }
 
-  // The last set of an exercise is open-ended; the others stop at the goal. After a long break all of them do.
-  const isLast = item => !item.light && item.sets.length + 1 >= item.planned;
+  // The last set of an exercise is open-ended; the others stop at the goal. Holds always do, and after a long break everything does.
+  const isLast = item => !item.light && EX[item.ex].mode !== 'hold' && item.sets.length + 1 >= item.planned;
 
   // Finisher exercises to ask about: the one just done, or at the end all that are still unanswered.
   function askFin(w) {
