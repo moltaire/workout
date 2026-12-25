@@ -525,7 +525,51 @@ const Engine = (() => {
     const soft = (1 - Math.cos(Math.PI * left / parts[part])) / 2;      // starts and ends gently, like a breath
     return { part, level: [soft, 1, 1 - soft, 0][part] };
   }
+  const BREATH_MINS = [0, 2, 5, 10];         // 0: until you tap
+  // How long a round of so many seconds really takes, so that it never stops in the middle of a breath.
+  function wholeBreaths(parts, secs) {
+    const one = parts.reduce((a, b) => a + b, 0);
+    return Math.max(1, Math.ceil(secs / one - .01)) * one;
+  }
+  // The sound of a calm sea in step with a breath: filtered noise that swells while you breathe in and ebbs afterwards.
+  // Three waves of slightly different size that loop without a gap. Returns left and right, with an average level of 1.
+  function sea(parts, rate) {
+    const WAVES = 3, one = parts.reduce((a, b) => a + b, 0), n = one * WAVES * rate, seam = rate >> 1, sides = [];
+    let seed = 7;
+    const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296, filter = hz => 1 - Math.exp(-2 * Math.PI * hz / rate);
+    const size = Array.from({ length: WAVES }, () => .85 + .25 * random()), length = Array.from({ length: WAVES }, () => .9 + .3 * random());
+    const rumble = filter(130);
+    for (let side = 0; side < 2; side++) {
+      const out = new Float32Array(n + seam);
+      let noise = 0, a = 0, b = 0, deep = 0, drift = 1, driftTo = 1, loud = 0, fa = 0, fb = 0;
+      for (let i = 0; i < n + seam; i++) {
+        if (i % 64 === 0) {
+          const t = (i / rate) % (one * WAVES), wave = Math.floor(t / one);
+          let part = 0, left = t - wave * one;
+          while (part < 3 && left >= parts[part]) left -= parts[part++];
+          const x = left / parts[part], since = (t - wave * one - parts[0]) / (2 * length[wave]);
+          const swell = part ? Math.pow(1 + since * since, -1.3) : x * x * (3 - 2 * x);                  // round at the top, so nothing breaks
+          const back = part === 2 ? Math.pow(Math.sin(Math.PI * Math.pow(x, .7)), 2) : 0;                // the water running back
+          loud = .46 + (.54 * swell + .1 * back) * size[wave];
+          const hz = 230 + 190 * swell + 60 * back;                                                      // dark, a little brighter at the top
+          fa = filter(hz); fb = filter(hz * 2.2);
+          if (random() < 64 / rate / .9) driftTo = .8 + .4 * random();
+          drift += (driftTo - drift) * .004;
+        }
+        noise = (noise + .04 * (random() * 2 - 1)) / 1.02;
+        a += fa * (noise * 6 - a); b += fb * (a - b); deep += rumble * (b - deep);
+        out[i] = (b - deep) * loud * drift;
+      }
+      for (let i = 0; i < seam; i++) out[i] = out[i] * Math.sqrt(i / seam) + out[n + i] * Math.sqrt(1 - i / seam);
+      sides.push(out.subarray(0, n));
+    }
+    let sum = 0;
+    for (const s of sides) for (const v of s) sum += v * v;
+    const level = 1 / Math.sqrt(sum / n / 2);
+    for (const s of sides) for (let i = 0; i < n; i++) s[i] *= level;
+    return sides;
+  }
 
-  return { month, breathAt, EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, isLast, askFin, setFeel, finWork, drop, swap, finish, review, daysSince, weekSets, usable, setupOf, pace, low, otherMoves, swapPlannedMove, swapMove, hideMove };
+  return { month, breathAt, wholeBreaths, BREATH_MINS, sea, EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, isLast, askFin, setFeel, finWork, drop, swap, finish, review, daysSince, weekSets, usable, setupOf, pace, low, otherMoves, swapPlannedMove, swapMove, hideMove };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
