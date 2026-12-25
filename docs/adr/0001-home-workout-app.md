@@ -27,6 +27,14 @@ The app offers the *next* session, not "Tuesday's session". A missed day therefo
 
 **Why not upper/lower?** At 2–3 sessions a week, a split would train each half only once or twice. ACSM's 2026 guidance is to train all major muscle groups at least twice a week [1]. A split becomes worth adding at four or more sessions.
 
+**Training every day** is not what the plan is made for, but at 15 or 20 minutes it is unlikely to be a problem. We changed nothing for it.
+
+- With the same number of sets, three days in a row worked as well as three days spread out [13], and six days a week as well as three [14, 15]. More sets help, not more days. We found no good controlled study of seven days a week.
+- Seven 20-minute workouts add up to about 16 weekly sets for the chest and 19 for the upper back, in 135 minutes. Growth keeps rising with more weekly sets, but by less and less, and the evidence gets thinner at high numbers [16]. Seven 30-minute workouts reach about 25 sets for the upper back in 209 minutes, which we would not recommend.
+- Joints are the main concern, because the same ones work in every session. The shoulder is among the most often injured areas in weight-training sports [17].
+- The lower risk of death linked to strength training is greatest at around 40 minutes a week and unclear beyond about 140. The certainty of that evidence is very low [18].
+- **Known limit:** the app mentions a rest day if you trained yesterday, but does not notice a long streak. Goals and levels move by workouts, not by days, so they also rise faster.
+
 ### 2. Session: paired sets, then a finisher
 
 Exercises are paired so that one muscle group rests while the other works: **push + pull**, then **legs + core**. A 2025 meta-analysis found that supersets shorten sessions without a detectable long-term cost to strength or muscle growth. Opposing-muscle pairs held up best, but supersets do feel harder [2].
@@ -59,7 +67,11 @@ Length has a default in settings and can be changed for a single day before star
 | 2 | 6 | 6 | 4 | 4 |
 | 3 | 9 | 9 | 6 | 6 |
 
-This meets the minimum of 4 weekly sets per muscle group suggested by a review of time-efficient training [3]. It is mostly below the roughly 10 weekly sets ACSM suggests when muscle growth is the main goal [1]. Expect solid progress, not maximum growth. Squat and hinge share the legs sets, so each gets about half.
+A review of time-efficient training suggests at least 4 weekly sets per muscle group [3]. Push, pull and core reach that. **Legs do not:** squat and hinge share the sets, so three workouts a week give the front thighs about 3 and the hamstrings about 2 (helping muscles counted as half a set). Without the finisher it is 4.5 and 3, and with 30-minute workouts 7.5 and 5. We leave it like this on purpose: anyone who wants stronger legs can switch the finisher off or train longer.
+
+Most muscles stay below the roughly 10 weekly sets ACSM suggests when growth is the main goal [1]. Expect solid progress, not maximum growth.
+
+Because exercises are paired, about two minutes pass before the same exercise comes round again. A meta-analysis found a small advantage for muscle growth with more than 60 seconds of rest, and nothing more beyond 90 [19].
 
 ### 3. Progression: reps first, then difficulty
 
@@ -107,7 +119,7 @@ Default ranges are 6–12 reps, or 15–40 seconds for holds. The app always exp
 
 An angle is harder to repeat than a weight, so you can save a note per exercise, such as "feet at the second floor mark", and the app shows it next time. For ring rows, feet further forward means harder. We have no reliable load percentages for ring rows, so the app shows none.
 
-**Evidence:** adding reps and adding load produced similar results over 8 weeks [4]. In a small 4-week trial, progressing through harder push-up variations improved bench press strength, as bench training did [5]. The exact thresholds above and the order of rungs are **our design judgement**, not findings from these studies.
+**Evidence:** adding reps and adding load produced similar results over 8 weeks [4]. In a small 4-week trial, progressing through harder push-up variations improved bench press strength, as bench training did [5]. In another small trial, push-ups built as much muscle and strength as a bench press with the same light load [20]. For legs, there is little research on training without weights [3]. Stopping one or two reps early is fine: training to failure brings no clear extra growth [21]. For maximum strength, heavy weights of at least 80% of your best single lift work better [1]; that is not the aim here. The exact thresholds above and the order of rungs are **our design judgement**, not findings from these studies.
 
 Starting level comes from a short first-run check: pick the hardest variation per slot you can do for about 8 clean reps.
 
@@ -248,7 +260,8 @@ A "Breathe" link on Today and on the done screen opens two patterns. The screen 
 - **Even (5 in, 5 out)** is suggested after a workout, **box (4 in, hold, out, hold)** when rested. After hard intervals, heart rate was higher and effort felt greater with box breathing than with 5 in, 5 out; recovery time did not clearly differ [9]. "Combat" or "tactical" breathing usually means the box pattern, so it is not a separate entry.
 - **The app promises no effect.** In a single session, neither pattern meaningfully changed mood or blood pressure, and slow breathing led to mild over-breathing [10]. That is why the sheet says to breathe gently and stop when dizzy.
 - **Almost no sound:** two soft notes at the end of a timed round, if sounds are on. Music keeps playing.
-- **Sea sound, off by default:** with closed eyes nobody sees the rhythm, and web apps can't make an iPhone vibrate. A calm sea swells while you breathe in and ebbs while you breathe out. It is calculated in the app, so there is no recording to load, and it always fits the breath. A rising tone, breath-like noise and breaking waves were tried and dropped: too harsh, too breathy, too exciting. It stays silent on mute. With reduced motion, the colour fades instead of moving.
+- **With reduced motion,** the colour fades instead of moving.
+- **No guide for closed eyes.** A sea sound that rose and fell with the breath was in version 45 and removed in 46: it did not show clearly enough when to breathe in and out. A rising tone, breath-like noise, breaking waves and three clearer waves did not work either. The next idea is in the [backlog](../backlog.md).
 
 ## Scope
 
@@ -274,9 +287,9 @@ A "Breathe" link on Today and on the done screen opens two patterns. The screen 
 
 ## Sources
 
-Checked through abstracts, summaries and press material, not full papers. Verify the numbers against the full texts before the engine is final.
+Mostly checked through abstracts and summaries, not full papers. For 1, 3, 13 and 18 we also looked up passages in the full text. Many of the studies were short and done with young men.
 
-1. ACSM (2026), [resistance training guidelines update](https://acsm.org/resistance-training-guidelines-update-2026/)
+1. Currier et al. (2026), [ACSM position stand on resistance training](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823) (overview of 137 reviews; [summary by ACSM](https://acsm.org/resistance-training-guidelines-update-2026/))
 2. Zhang et al. (2025), [Superset versus traditional resistance training prescriptions](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/)
 3. Iversen et al. (2021), [No time to lift?](https://pubmed.ncbi.nlm.nih.gov/34125411/)
 4. Plotkin et al. (2022), [Progressive overload without progressing load?](https://peerj.com/articles/14142)
@@ -288,5 +301,14 @@ Checked through abstracts, summaries and press material, not full papers. Verify
 10. Marchant et al. (2025), [Comparing square, 4-7-8 and 6 breaths-per-minute breathing](https://pubmed.ncbi.nlm.nih.gov/39864026/) (84 students, single session)
 11. Abad et al. (2011), [Combination of general and specific warm-ups improves leg-press one repetition maximum](https://pubmed.ncbi.nlm.nih.gov/21544000/) (13 trained people)
 12. Poulios et al. (2024), [Energy expenditure of body-weight resistance exercises](https://pubmed.ncbi.nlm.nih.gov/39178048/) (10 young adults)
+13. Yang et al. (2018), [Consecutive versus non-consecutive days of resistance training](https://pmc.ncbi.nlm.nih.gov/articles/PMC6015912) (30 men, 12 weeks)
+14. Saric et al. (2019), [Training 3 and 6 times per week](https://pubmed.ncbi.nlm.nih.gov/30363041/) (27 trained men, 6 weeks)
+15. Colquhoun et al. (2018), [Training volume, not frequency](https://pubmed.ncbi.nlm.nih.gov/29324578/) (28 trained men, 6 weeks)
+16. Pelland et al. (2026), [The resistance training dose response](https://pubmed.ncbi.nlm.nih.gov/41343037/) (67 studies)
+17. Keogh and Winwood (2017), [Injuries across the weight-training sports](https://pubmed.ncbi.nlm.nih.gov/27328853/)
+18. Momma et al. (2022), [Muscle-strengthening activities and mortality](https://pmc.ncbi.nlm.nih.gov/articles/PMC9209691)
+19. Singer et al. (2024), [Give it a rest](https://pmc.ncbi.nlm.nih.gov/articles/PMC11349676) (9 studies)
+20. Kikuchi and Nakazato (2017), [Low-load bench press and push-up](https://pmc.ncbi.nlm.nih.gov/articles/PMC5812864) (18 men, 8 weeks)
+21. Refalo et al. (2023), [Proximity to failure and muscle growth](https://pubmed.ncbi.nlm.nih.gov/36334240/) (15 studies)
 
 Storage limits: [web.dev on browser storage](https://web.dev/articles/storage-for-the-web), [WebKit bug 209501](https://bugs.webkit.org/show_bug.cgi?id=209501)

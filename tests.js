@@ -56,18 +56,6 @@ const RESULTS = [];
     eq([2, 5, 10].map(m => E.wholeBreaths(C.BREATHS.box.parts, m * 60)), [128, 304, 608]);
     eq([E.wholeBreaths([5, 0, 5, 0], 47.3), E.wholeBreaths([5, 0, 5, 0], 40.02), E.wholeBreaths([5, 0, 5, 0], .01)], [50, 40, 10]);     // what is left after a break
   });
-  test('the sea swells with the breath, never goes silent, and loops without a click', () => {
-    for (const b of Object.values(C.BREATHS)) {
-      const rate = 8000, one = b.parts.reduce((x, y) => x + y, 0), [left, right] = E.sea(b.parts, rate);
-      eq([left.length, right.length], [one * 3 * rate, one * 3 * rate]);
-      const loud = Array.from({ length: one }, (_, s) => { let sum = 0; for (let w = 0; w < 3; w++) for (let i = 0; i < rate; i++) sum += left[(w * one + s) * rate + i] ** 2; return Math.sqrt(sum / rate / 3); });
-      const top = loud.indexOf(Math.max(...loud)), quiet = Math.min(...loud);
-      ok(Math.abs(top + .5 - b.parts[0]) <= 1, `${b.name}: loudest at ${top}`);
-      ok(quiet > .2 && loud[top] / quiet < 4.5, `${b.name}: ${loud.map(x => x.toFixed(2))}`);
-      let step = 0; for (let i = 1; i < left.length; i++) step = Math.max(step, Math.abs(left[i] - left[i - 1]));
-      ok(Math.abs(left[0] - left[left.length - 1]) <= step && left.every(v => Math.abs(v) < 12), `${b.name}: click or peak`);
-    }
-  });
   test('the breathing screen never jumps', () => {
     for (const b of Object.values(C.BREATHS)) for (let t = 0, was = 0; t < 400; t += 1 / 60) {
       const { level } = E.breathAt(b.parts, t); ok(level >= 0 && level <= 1 && Math.abs(level - was) < .015, `${b.name} at ${t}`); was = level;

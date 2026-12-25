@@ -231,12 +231,12 @@ a { color: var(--main); }
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <dialog id="breath" tabindex="-1" aria-label="Breathing"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=45"></script>
-<script src="engine.js?v=45"></script>
-<script src="themes.js?v=45"></script>
-<script src="pictos.js?v=45"></script>
-<script src="store.js?v=45"></script>
-<script src="demo.js?v=45"></script>
+<script src="catalog.js?v=46"></script>
+<script src="engine.js?v=46"></script>
+<script src="themes.js?v=46"></script>
+<script src="pictos.js?v=46"></script>
+<script src="store.js?v=46"></script>
+<script src="demo.js?v=46"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
@@ -385,7 +385,7 @@ function letSleep() { if (lock) lock.release().catch(() => {}); lock = null; }
 /* ---------- breathing ---------- */
 // Runs until you tap or the chosen minutes are over. Not a workout: the minutes are saved for the calendar and change nothing else.
 const breathBox = $('#breath'), BREATH_WORD = ['In', 'Hold', 'Out', 'Hold'], LEAD = 3;
-let breath = null;                     // breath = { parts, secs, end, t, total, last, done, waves }; t is below 0 while you get ready, end is the t to stop at
+let breath = null;                     // breath = { parts, secs, end, t, total, last, done }; t is below 0 while you get ready, end is the t to stop at
 const airMins = secs => (secs ? Math.max(1, Math.round(secs / 60)) : 0);
 const breathLink = () => {
   const today = new Date(now()).toDateString(), n = airMins(state.breaths.filter(b => new Date(b.at).toDateString() === today).reduce((sum, b) => sum + b.secs, 0));
@@ -393,7 +393,6 @@ const breathLink = () => {
 };
 const breathList = () => `<h1>Breathe</h1><p class="dim" style="margin:4px 0 16px">Breathe gently. If you get dizzy, stop and breathe normally.</p>
   <p class="label">Minutes</p>${seg('breathfor', Engine.BREATH_MINS.map(m => [m, m || 'No limit']), state.settings.breathe)}
-  <div class="list" style="margin-top:16px">${check('toggle', 'sea', 'Sea sound', state.settings.sea, 'For closed eyes. Silent on mute.')}</div>
   <div class="list" style="margin-top:16px">${Object.entries(CATALOG.BREATHS).map(([id, b]) => `<button data-act="breathe" data-v="${id}"><span class="grow">${esc(b.name)}<br><span class="dim sm">${esc(b.text)}</span></span></button>`).join('')}</div>`;
 function viewBreathe() {
   const n = airMins(state.breaths.reduce((sum, b) => sum + b.secs, 0));
@@ -405,47 +404,17 @@ function startBreath(id) {
   if (breath) return;
   closeSheet();
   const secs = state.settings.breathe * 60;
-  if (state.settings.sea || (secs && state.settings.sound)) wakeAudio();       // iPhones only allow sound after a tap
+  if (secs && state.settings.sound) wakeAudio();       // iPhones only allow sound after a tap
   breath = { parts: CATALOG.BREATHS[id].parts, secs, end: Infinity, t: -LEAD, total: 0, last: 0, done: false };
   breathReady();
   breathBox.innerHTML = `<div class="word" aria-live="polite"><span></span></div><div class="air" aria-hidden="true"><div class="word"><span></span></div></div><p class="hint">Tap to stop</p><button data-act="breathend" aria-label="Stop"></button>`;
   breathBox.showModal();
   calm(breathBox);
   keepAwake();
-  const mine = breath;
-  if (state.settings.sea) setTimeout(() => { if (breath === mine) mine.waves = makeWaves(mine.parts); }, 60);     // takes a moment, so do it while you get ready
   requestAnimationFrame(drawBreath);
-}
-// The sea that swells and ebbs with the breath. It follows the screen: started late or out of step, it starts again at the right place.
-const SEA = .052;                      // how loud; low enough to stay under music
-let seaOn = null;                      // seaOn = { src, gain, zero }; zero is when the breathing began, on the clock of the sound
-function makeWaves(parts) {
-  if (!audio) return null;
-  const sides = Engine.sea(parts, 32000), buffer = audio.createBuffer(2, sides[0].length, 32000);
-  sides.forEach((s, i) => buffer.getChannelData(i).set(s));
-  return buffer;
-}
-function seaStop() {
-  if (!seaOn) return;
-  const { src, gain } = seaOn, t = gain.context.currentTime;
-  gain.gain.setTargetAtTime(0, t, .3); src.stop(t + 2);
-  seaOn = null;
-}
-function seaFollow() {
-  if (!breath.waves || audio.state !== 'running') return;
-  const t = audio.currentTime, due = breath.t + (performance.now() - breath.last) / 1000;      // a frame can be late, the sound isn't
-  if (seaOn && Math.abs(t - seaOn.zero - due) < .3) return;
-  seaStop();
-  const src = audio.createBufferSource(), gain = audio.createGain();
-  src.buffer = breath.waves; src.loop = true;
-  gain.gain.setValueAtTime(0, t); gain.gain.setTargetAtTime(SEA, t, .5);
-  src.connect(gain).connect(audio.destination); src.start(t, due % breath.waves.duration);
-  seaOn = { src, gain, zero: t - due };
 }
 // Get ready, at the start and after a break. A timed round then takes the time that is left.
 function breathReady() {
-  seaStop();
-  if (breath.waves) wakeAudio();         // a locked phone pauses the sound
   breath.t = -LEAD;
   if (breath.secs) breath.end = Engine.wholeBreaths(breath.parts, breath.secs - breath.total);
 }
@@ -456,7 +425,6 @@ function drawBreath(at) {
   if (gone > 1) breathReady();         // the phone was away or locked: don't count that time
   else { breath.t += gone; if (breath.t > 0) breath.total += gone; }
   if (breath.t >= breath.end) return breathDone();
-  if (breath.t >= 0) seaFollow();
   const ready = breath.t < 0, { part, level } = ready ? { level: 0 } : Engine.breathAt(breath.parts, breath.t), word = ready ? 'Ready' : BREATH_WORD[part];
   const air = breathBox.querySelector('.air'), calmer = calmMotion.matches, low = calmer ? 0 : (1 - level) * 100;
   for (const el of breathBox.querySelectorAll('span')) if (el.textContent !== word) el.textContent = word;
@@ -467,7 +435,7 @@ function drawBreath(at) {
 }
 const keepBreath = () => { if (breath.total >= 30) { state.breaths.push({ at: now(), secs: Math.round(breath.total) }); save(); } };
 function breathDone() {
-  breath.done = true; keepBreath(); seaStop(); chime(); letSleep();
+  breath.done = true; keepBreath(); chime(); letSleep();
   breathBox.querySelector('.air').style.opacity = 0;
   for (const el of breathBox.querySelectorAll('span')) el.textContent = 'Done';
   const hint = breathBox.querySelector('.hint'); hint.textContent = 'Tap to close'; hint.hidden = false;
@@ -476,7 +444,6 @@ function breathDone() {
 function stopBreath() {
   if (!breath) return;
   if (!breath.done) keepBreath();
-  seaStop();
   breath = null; letSleep(); breathBox.close(); render();
 }
 breathBox.addEventListener('close', () => { if (!breathBox.open) stopBreath(); });       // the Esc key; this comes late, so a new round may already be open
@@ -1141,7 +1108,7 @@ setInterval(() => {
   }
 }, 200);
 
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (!state.active) render(); } else seaStop(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (!state.active) render(); } });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 render();

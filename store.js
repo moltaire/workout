@@ -6,7 +6,7 @@ const Store = (() => {
   const defaults = () => ({
     v: VERSION,
     ready: false,                 // first-run check done
-    settings: { length: 20, finisher: true, jumps: true, sound: true, voice: false, setup: 'home', kgStep: 2, theme: DEFAULT_THEME, installTip: true, breathe: 0, sea: false },
+    settings: { length: 20, finisher: true, jumps: true, sound: true, voice: false, setup: 'home', kgStep: 2, theme: DEFAULT_THEME, installTip: true, breathe: 0 },
     // first run asks what you have at home, so it starts empty
     setups: { ...JSON.parse(JSON.stringify(CATALOG.SETUPS)), home: { name: CATALOG.SETUPS.home.name, has: [] } },
     vetoes: [], paused: [],
@@ -48,7 +48,6 @@ const Store = (() => {
       theme: Object.keys(THEMES).includes(s.theme) ? s.theme : DEFAULT_THEME,
       kgStep: num(s.kgStep, 2) > 0 ? num(s.kgStep, 2) : 2,
       breathe: Engine.BREATH_MINS.includes(s.breathe) ? s.breathe : 0,      // minutes, 0 for no limit
-      sea: s.sea === true,
     };
     out.breaths = (Array.isArray(raw.breaths) ? raw.breaths : []).filter(b => isObj(b) && Number.isFinite(b.at) && b.secs > 0).map(b => ({ at: b.at, secs: b.secs }));
     out.overrides = (Array.isArray(raw.overrides) ? raw.overrides : []).filter(o => isObj(o) && Number.isFinite(o.at) && typeof o.ex === 'string');
