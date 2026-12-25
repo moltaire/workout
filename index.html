@@ -231,15 +231,16 @@ a { color: var(--main); }
 <dialog id="info" tabindex="-1" aria-label="About this exercise"></dialog>
 <dialog id="breath" tabindex="-1" aria-label="Breathing"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="catalog.js?v=41"></script>
-<script src="engine.js?v=41"></script>
-<script src="themes.js?v=41"></script>
-<script src="pictos.js?v=41"></script>
-<script src="store.js?v=41"></script>
-<script src="demo.js?v=41"></script>
+<script src="catalog.js?v=43"></script>
+<script src="engine.js?v=43"></script>
+<script src="themes.js?v=43"></script>
+<script src="pictos.js?v=43"></script>
+<script src="store.js?v=43"></script>
+<script src="demo.js?v=43"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app'), sheet = $('#sheet');
 const { EX, MOVES } = Engine;
+const thing = id => EX[id] || MOVES[id];     // an exercise, or a warm-up or finisher move
 const VERSION = new URL($('script[src*="?v="]').src).searchParams.get('v');   // the release this page came from; same number as V in sw.js
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SLOT = { push: 'Push', pull: 'Pull', legs: 'Legs', core: 'Core' };
@@ -322,14 +323,26 @@ let audio = null, lock = null;
 function wakeAudio() {
   // Beeps mix with music and stay silent on mute. Without this, iPhones may keep the mode of a video watched in between, which pauses music.
   try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch { /* not supported */ }
-  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); } catch { /* no sound */ }
+  try {
+    if (audio && audio.state === 'running' && performance.now() - audio.at > 1000 && audio.currentTime - audio.was < .1) { audio.close(); audio = null; }     // says it runs, but its clock stands still
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.at = performance.now(); audio.was = audio.currentTime;
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+  } catch { /* no sound */ }
 }
-function beep(f = 880, len = .18) {
-  if (!state.settings.sound || !audio || audio.state !== 'running') return;
-  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-  o.frequency.value = f; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
-  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+const TICK = [880, .15], END = [1320, .4];       // the last 3 seconds, and time's up
+function beep([f, len]) {
+  if (!state.settings.sound || !audio) return;
+  const asked = now(), play = () => {
+    if (now() - asked > 400) return;               // too late to mean anything
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = 'triangle'; o.frequency.value = f;    // carries better on a small speaker than a sine
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .005); g.gain.setValueAtTime(.5, t + len - .03); g.gain.linearRampToValueAtTime(0, t + len);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+  };
+  if (audio.state === 'running') play(); else audio.resume().then(play).catch(() => {});     // iPhones pause it, for example after a call
 }
+const beepSample = () => { wakeAudio(); [0, 400, 800].forEach(ms => setTimeout(beep, ms, TICK)); setTimeout(beep, 1200, END); };
 // A short announcement when a timer runs out by itself, because then nobody is looking. The iPhone decides how it mixes with music.
 let voiceReady = false, line = null;
 function say(text) {
@@ -341,7 +354,7 @@ function say(text) {
 }
 function spoken(w) {
   const s = Engine.step(w);
-  if (s.t === 'warm' || s.t === 'fin') return MOVES[s.id].name;
+  if (s.t === 'warm' || s.t === 'fin') return thing(s.id).name + (s.easy ? ', nice and easy' : '');
   if (s.t === 'gap') return 'Rest';
   if (s.t !== 'set') return 'Done';
   const i = w.items[s.item], x = EX[i.ex], last = Engine.isLast(i);
@@ -468,23 +481,62 @@ function viewToday() {
     ${p.items.length ? `<div style="margin-top:12px">${btn('start', 'Start', 'go')}</div>` : ''}
     <h2>About ${Math.round(p.est / 60)} minutes</h2>
     <div class="list">
+      ${p.warmup.length ? movesRow('warm', p) : ''}
       ${p.items.map((i, k) => { const x = EX[i.ex]; return `<button data-act="planned" data-v="${k}">${picto(pictoOf(x))}<span class="grow">${esc(x.name)}<br><span class="dim sm">${esc(i.note || SLOT[x.slot])}</span></span><span class="num">${i.planned} × ${amount(x, i.target)}</span></button>`; }).join('')}
-      ${p.fin ? `<div><span class="grow">Finisher<br><span class="dim sm">${p.moves.map(m => esc(MOVES[m].name)).join(', ')}</span></span><span class="num">${p.fin} min</span></div>` : ''}
+      ${p.fin ? movesRow('fin', p) : ''}
     </div>
     ${notes(warn)}${breathLink()}`;
 }
 
+const details = (x, sub, swap, hide, back) => openSheet(`<h1>${esc(x.name)}</h1><p class="dim">${sub}</p>${about(x)}${cues(x)}
+    <p class="label">${x.basis === 'convention' ? 'Based on common coaching practice' : 'Sources'}</p><p class="sm">${srcLinks(x)}</p>
+    <div class="stack" style="margin-top:20px">${swap}${btn(...hide)}${back}</div>`);
 function sheetPlanned(k) {
   const i = draft().items[k], x = EX[i.ex];
-  openSheet(`<h1>${esc(x.name)}</h1><p class="dim">${i.planned} × ${amount(x, i.target)}</p>${about(x)}${cues(x)}
-    <p class="label">${x.basis === 'convention' ? 'Based on common coaching practice' : 'Sources'}</p><p class="sm">${srcLinks(x)}</p>
-    <div class="stack" style="margin-top:20px">${btn('swaplist', 'Swap for today', '', `data-v="${k}" data-from="plan"`)}${btn('veto', 'Don’t show again', 'warn', `data-v="${x.id}"`)}${btn('close', 'Close', 'quiet')}</div>`);
+  details(x, `${i.planned} × ${amount(x, i.target)}`, btn('swaplist', 'Swap for today', '', `data-v="${k}" data-from="plan"`), ['veto', 'Don’t show again', 'warn', `data-v="${x.id}"`], btn('close', 'Close', 'quiet'));
+}
+
+/* Warm-up and finisher work the same way: kind is 'warm' or 'fin', k the place in today's list. */
+const KIND = { warm: 'Warm-up', fin: 'Finisher' };
+const movesOf = (p, kind) => (kind === 'warm' ? p.warmup : p.moves.map(id => ({ id })));
+const movesRow = (kind, p) => `<button data-act="moves" data-kind="${kind}"><span class="grow">${KIND[kind]}<br><span class="dim sm">${movesOf(p, kind).map(({ id }, k) => esc(k ? Engine.low(thing(id).name) : thing(id).name)).join(', ')}</span></span><span class="num">${kind === 'warm' ? p.warm : p.fin} min</span></button>`;
+const secsOf = (p, kind, id) => (kind === 'warm' ? Math.round(p.warm * 60 / p.warmup.length) : p.work[id]);
+const readies = m => (m.easy ? `Gets you ready for the ${esc(Engine.low(EX[m.to].name))}` : '');
+function sheetMoves(kind) {
+  const p = draft(), list = movesOf(p, kind);
+  if (!list.length) return closeSheet();
+  openSheet(`<h1>${KIND[kind]}</h1><p class="dim" style="margin:4px 0 16px">${minutes(kind === 'warm' ? p.warm : p.fin)}${kind === 'fin' && list.length > 1 ? ', taking turns' : ''}. Tap a move to swap or hide it.</p>
+    <div class="list">${list.map((m, k) => `<button data-act="move" data-kind="${kind}" data-k="${k}"><span class="grow">${esc(thing(m.id).name)}${m.easy ? `<br><span class="dim sm">${readies(m)}</span>` : ''}</span><span class="num">${secsOf(p, kind, m.id)} s</span></button>`).join('')}</div>
+    <div style="margin-top:16px">${btn('close', 'Close', 'quiet')}</div>`);
+}
+function sheetMove(kind, k) {
+  const p = draft(), m = movesOf(p, kind)[k];
+  details(thing(m.id), `${secsOf(p, kind, m.id)} seconds`, btn('moveswap', 'Swap for today', '', `data-kind="${kind}" data-k="${k}" data-from="plan"`), ['movehide', 'Don’t show again', 'warn', `data-kind="${kind}" data-k="${k}" data-from="plan"`], btn('moves', 'Back', 'quiet', `data-kind="${kind}"`));
+}
+// The choices for a place: today's plan, or the step that is running.
+function moveChoices(kind, k, from) {
+  if (from !== 'play') { const p = from === 'keep' ? state.draft.plan : draft(); return Engine.otherMoves(state, p.setup, kind, movesOf(p, kind), k); }
+  const w = state.active, list = w.steps.filter(s => s.t === kind);
+  return Engine.otherMoves(state, w.setup, kind, list, list.indexOf(Engine.step(w)));
+}
+function sheetMoveSwap(kind, k, from) {
+  const id = from === 'plan' ? movesOf(draft(), kind)[k].id : Engine.step(state.active).id, list = moveChoices(kind, k, from);
+  openSheet(`<h1>Swap ${esc(Engine.low(thing(id).name))}</h1><p class="dim" style="margin:4px 0 16px">Just for today.</p>
+    ${list.length ? `<div class="list">${list.map(m => `<div class="duo"><button data-act="moveto" data-v="${m.id}" data-kind="${kind}" data-k="${k}" data-from="${from}"><span class="grow">${esc(thing(m.id).name)}</span></button>${info(m.id)}</div>`).join('')}</div>` : '<p>Nothing else to swap to here.</p>'}
+    <div style="margin-top:16px">${btn('close', 'Keep it', 'quiet')}</div>`);
+}
+function sheetMoveMenu() {
+  const s = Engine.step(state.active);
+  openSheet(`<h1>${esc(thing(s.id).name)}</h1><div class="stack" style="margin-top:16px">
+    ${btn('moveswap', 'Swap for something else', '', `data-kind="${s.t}" data-from="play"`)}
+    ${btn('movehide', 'Don’t show again', 'warn', 'data-from="play"')}
+    ${btn('close', 'Back', 'quiet')}</div>`);
 }
 
 function sheetSwap(k, from) {
   const src = from === 'plan' ? draft() : state.active;
   const list = Engine.alternatives(state, src, k);
-  openSheet(`<h1>Swap ${esc(EX[src.items[k].ex].name.toLowerCase())}</h1><p class="dim" style="margin:4px 0 16px">Just for today.</p>
+  openSheet(`<h1>Swap ${esc(Engine.low(EX[src.items[k].ex].name))}</h1><p class="dim" style="margin:4px 0 16px">Just for today.</p>
     ${list.length ? `<div class="list">${list.map(({ x, tag }) => `<div class="duo"><button data-act="swap" data-v="${x.id}" data-k="${k}" data-from="${from}"><span class="grow">${esc(x.name)}</span><span class="num sm">${tag}</span></button>${info(x.id)}</div>`).join('')}</div>` : '<p>Nothing else to swap to here.</p>'}
     <div style="margin-top:16px">${btn('close', 'Keep it', 'quiet')}</div>`);
 }
@@ -499,7 +551,7 @@ let fixing = null;                   // the rest step whose set is being correct
 const READY = 5;
 const holdLeft = () => Math.max(0, Math.ceil((hold.left != null ? hold.left : hold.end - now()) / 1000));   // left is only set while it's paused
 const getReady = (side, secs) => { hold = { ready: true, side, end: now() + READY * 1000, secs }; };
-function holdSay(text) { beep(1040, .35); flash(); say(text); }
+function holdSay(text) { beep(END); flash(); say(text); }
 function holdNext(early) {
   const w = state.active, i = w.items[Engine.step(w).item], x = EX[i.ex];
   if (hold.ready) { hold = { ...hold, ready: false, end: now() + hold.secs * 1000 }; holdSay('Go'); return; }
@@ -507,7 +559,7 @@ function holdNext(early) {
   if (x.sides && hold.side === 1) { getReady(2, secs); holdSay('Switch sides'); return; }
   hold = null;
   Engine.logSet(w, secs, now());                         // side 2 never runs longer than side 1, so this is the weaker one
-  if (early) beep(1040, .35); else holdSay(spoken(w));
+  if (early) beep(END); else holdSay(spoken(w));
 }
 function setValue(w) {
   if (valueAt === w.i) return;
@@ -520,7 +572,7 @@ function upNext(w) {
   for (let j = w.i + 1; j < w.steps.length; j++) {
     const s = w.steps[j];
     if (s.t === 'set' && w.items[s.item].status === 'open') { const i = w.items[s.item], x = EX[i.ex]; return `${x.name}, ${Engine.isLast(i) ? amount(x, i.target).replace(/^\d+/, '$&+') : amount(x, i.target)}`; }
-    if (s.t === 'fin' || s.t === 'warm') return MOVES[s.id].name;
+    if (s.t === 'fin' || s.t === 'warm') return thing(s.id).name;
     if (s.t === 'wrap') return 'Done';
   }
   return '';
@@ -531,7 +583,6 @@ function nextId(w) {
   return !s || s.t === 'wrap' ? null : s.t === 'set' ? w.items[s.item].ex : s.id;
 }
 
-const practiceList = w => `<div class="list" style="margin-top:16px">${Engine.practice(w, state).map(({ x, n, how }) => `<div class="duo"><div>${picto(pictoOf(x))}<span class="grow">${esc(x.name)}<br><span class="dim sm">${n} ${x.mode === 'hold' ? 'seconds' : 'reps'}${x.sides ? ' per side' : ''}${how ? `, ${how}` : ''}</span></span></div>${info(x.id)}</div>`).join('')}</div>`;
 
 const FEEL = [[-1, 'Too long'], [0, 'Good'], [1, 'Too short']];
 const finAsk = w => Engine.askFin(w).map(id => `<div style="margin-top:20px"><p>${esc(MOVES[id].name)}: how was the time?</p>
@@ -561,9 +612,9 @@ function viewPlay() {
   let mid = '', foot = '';
 
   if (s.t === 'warm' || s.t === 'fin') {
-    const m = MOVES[s.id];
-    mid = `<p class="dim">${s.t === 'warm' ? 'Warm-up' : 'Finisher'}</p><div class="titled"><h1>${esc(m.name)}</h1>${info(m.id)}</div><div style="margin-top:20px">${time}</div>${m.id === 'easy-set' ? practiceList(w) : ''}${cues(m)}`;
-    foot = `<p class="dim sm" style="margin-bottom:10px">Next: ${esc(upNext(w))}</p>${ctrl('Skip')}`;
+    const m = thing(s.id), easy = s.easy && EX[s.id];
+    mid = `<p class="dim">${s.t === 'warm' ? 'Warm-up' : 'Finisher'}</p><div class="titled"><h1>${esc(m.name)}</h1>${info(m.id)}</div>${s.easy ? `<p class="dim" style="margin-top:4px">${readies(s)}</p>` : ''}<div style="margin-top:20px">${time}</div>${cues(easy ? { cues: ['Slow and relaxed, no need to count', 'Stop while it still feels easy'] } : m)}`;
+    foot = `<p class="dim sm" style="margin-bottom:10px">Next: ${esc(upNext(w))}</p>${ctrl('Skip')}<button class="btn quiet" data-act="movemenu">Can’t do this one?</button>`;
   } else if (s.t === 'gap') {
     mid = `<p class="dim">Breathe</p><div style="margin-top:8px">${time}</div><div class="titled" style="margin-top:12px"><p>Next: <b>${esc(upNext(w))}</b></p>${nextId(w) ? info(nextId(w)) : ''}</div>${finAsk(w)}`;
     foot = ctrl('Skip');
@@ -603,7 +654,7 @@ const reviewRow = (r, n) => `<div class="pop" style="--n:${n}"><span class="grow
 
 function finNote(s) {
   const secs = Engine.finWork(state), ids = Object.keys(s.feel || {}).filter(id => s.feel[id] && MOVES[id]);
-  return ids.length ? `<p class="dim sm" style="margin-top:12px">Finisher next time: ${ids.map(id => `${esc(MOVES[id].name.toLowerCase())} ${secs[id]} s`).join(', ')}.</p>` : '';
+  return ids.length ? `<p class="dim sm" style="margin-top:12px">Finisher next time: ${ids.map(id => `${esc(Engine.low(MOVES[id].name))} ${secs[id]} s`).join(', ')}.</p>` : '';
 }
 
 function viewSaved() {
@@ -634,7 +685,7 @@ function viewProgress() {
     <h2>Your levels</h2><p class="dim sm">You move up as you get stronger. Tap to change a level.</p>
     ${Object.keys(SLOT).filter(slot => ladders.some(([, l]) => l.slot === slot)).map(slot => `<p class="label">${SLOT[slot]}</p><div class="list">${ladders.filter(([, l]) => l.slot === slot).map(([id, l]) => {
       const r = Engine.rungs(id), cur = P.ladder[id].rung, lacks = !can(id);
-      return `<button data-act="level" data-v="${id}">${picto(pictoOf(r[cur]))}<span class="grow">${esc(r[cur].name)}<br><span class="dim sm">${esc(l.name)}, step ${cur + 1} of ${r.length}. ${lacks ? 'Needs other equipment' : r[cur + 1] ? `Next: ${esc(r[cur + 1].name.toLowerCase())}` : 'Top step'}</span><span class="track" aria-hidden="true">${r.map((_, i) => `<i class="${i <= cur ? 'on' : ''}"></i>`).join('')}</span></span></button>`;
+      return `<button data-act="level" data-v="${id}">${picto(pictoOf(r[cur]))}<span class="grow">${esc(r[cur].name)}<br><span class="dim sm">${esc(l.name)}, step ${cur + 1} of ${r.length}. ${lacks ? 'Needs other equipment' : r[cur + 1] ? `Next: ${esc(Engine.low(r[cur + 1].name))}` : 'Top step'}</span><span class="track" aria-hidden="true">${r.map((_, i) => `<i class="${i <= cur ? 'on' : ''}"></i>`).join('')}</span></span></button>`;
     }).join('')}</div>`).join('')}
     ${loads.length ? `<h2>With resistance</h2><div class="list">${loads.map(x => `<div><span class="grow">${esc(x.name)}<br><span class="dim sm">${SLOT[x.slot]}</span></span><span class="num">${P.ex[x.id].kg ? `${P.ex[x.id].kg} kg, ` : ''}${amount(x, P.ex[x.id].target)}</span></div>`).join('')}</div>` : ''}`;
 }
@@ -851,7 +902,7 @@ const ACT = {
   length: d => { state.settings.length = +d.v; picker = ''; },
   theme: d => { state.settings.theme = d.v; },
   kgstep: d => { state.settings.kgStep = +d.v; },
-  toggle: (d, el) => { state.settings[d.v] = el.checked; if (d.v === 'voice' && el.checked) { voiceReady = true; say('Push-up. 10 reps.'); } },
+  toggle: (d, el) => { state.settings[d.v] = el.checked; if (d.v === 'voice' && el.checked) { voiceReady = true; say('Push-up. 10 reps.'); } if (d.v === 'sound' && el.checked) beepSample(); },
 
   planned: d => sheetPlanned(+d.v),
   swaplist: d => sheetSwap(+d.v, d.from),
@@ -859,6 +910,24 @@ const ACT = {
     if (d.from === 'plan') Engine.swapPlanned(state, draft(), +d.k, d.v, now());
     else { const w = state.active, was = w.items[+d.k]; Engine.swap(state, w, +d.k, d.v, now()); if (state.paused.includes(was.ex)) was.status = 'pain'; valueAt = null; }
     closeSheet();
+  },
+  moves: d => sheetMoves(d.kind),
+  move: d => sheetMove(d.kind, +d.k),
+  moveswap: d => sheetMoveSwap(d.kind, +d.k, d.from),
+  moveto: d => {
+    const m = moveChoices(d.kind, +d.k, d.from).find(m => m.id === d.v);
+    if (d.from === 'plan') { Engine.swapPlannedMove(state, draft(), d.kind, +d.k, m); sheetMoves(d.kind); }
+    else { Engine.swapMove(state, state.active, m, now()); closeSheet(); }
+  },
+  movemenu: () => { waitForSettings(); sheetMoveMenu(); },
+  movehide: d => {
+    if (d.from === 'play') { state.vetoes = add1(state.vetoes, Engine.step(state.active).id); Engine.hideMove(state, state.active, now()); return closeSheet(); }
+    // Only this place gets a new move; the rest of today's plan stays, including your swaps.
+    const p = draft(), { id } = movesOf(p, d.kind)[+d.k];
+    state.vetoes = add1(state.vetoes, id);
+    const [m] = moveChoices(d.kind, +d.k, 'keep');
+    if (m && !p.items.some(i => i.ex === id)) { Engine.swapPlannedMove(state, p, d.kind, +d.k, m); state.draft.key = draftKey(); }
+    sheetMoves(d.kind);
   },
   veto: d => { state.vetoes = add1(state.vetoes, d.v); closeSheet(); },
   unveto: d => { state.vetoes = drop1(state.vetoes, d.v); },
@@ -994,19 +1063,19 @@ let lastSecond = null;
 setInterval(() => {
   const w = state.active;
   if (!w) return;
-  if (Engine.tick(w, now())) { beep(1040, .35); save(); render(); flash(); say(spoken(w)); return; }
+  if (Engine.tick(w, now())) { beep(END); save(); render(); flash(); say(spoken(w)); return; }
   const c = $('#clock');
   if (w.timer && c) {
     const l = Engine.left(w, now()), s = Math.ceil(l / 1000);
     c.textContent = clock(l);
-    if (s !== lastSecond && w.timer.left == null && s <= 3 && s > 0) { beep(660, .1); pulse(c); }
+    if (s !== lastSecond && w.timer.left == null && s <= 3 && s > 0) { beep(TICK); pulse(c); }
     lastSecond = s;
   } else if (hold && hold.left == null && c) {
     if (now() - hold.end > 10000) { hold = null; render(); return; }       // the phone was away or locked: start this one again
     const s = holdLeft();
     if (!s) { holdNext(); save(); render(); return; }
     c.textContent = s;
-    if (s !== lastSecond && s <= 3) { beep(660, .1); pulse(c); }
+    if (s !== lastSecond && s <= 3) { beep(TICK); pulse(c); }
     lastSecond = s;
   }
 }, 200);

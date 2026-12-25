@@ -12,4 +12,5 @@ Ideas, not promises. Nothing here is started.
 ## To check on a real iPhone
 
 - Voice: does music get quieter or stop, does it come back, is the voice audible on mute?
+- Beeps: are the longer, louder ones easy to hear, with and without music?
 - Music: does it keep playing after watching an exercise video in between?

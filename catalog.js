@@ -235,20 +235,26 @@ const FINISHERS = [
   { id: 'fast-squat', name: 'Fast squat', impact: 'low', basis: 'convention', src: ['aceSquat'], cues: ['Quick up, controlled down', 'Keep your heels on the floor'] },
   { id: 'reverse-lunge', name: 'Alternating reverse lunge', impact: 'low', basis: 'convention', src: [], cues: ['Step back softly', 'Push off your front foot'] },
   { id: 'shoulder-tap', name: 'Plank shoulder tap', impact: 'low', basis: 'convention', src: ['acePlank'], cues: ['Feet wide', 'Tap without rocking your hips'] },
-  { id: 'jumping-jack', name: 'Jumping jack', impact: 'high', basis: 'guide', src: [db('Jumping_Jacks')], cues: ['Land softly', 'Find a rhythm you can keep'] },
   { id: 'burpee', name: 'Burpee', impact: 'high', basis: 'guide', src: [db('Burpees')], cues: ['Keep your back flat in the plank', 'Slow down before your form goes'] },
   { id: 'squat-jump', name: 'Squat jump', impact: 'high', basis: 'guide', src: [db('Freehand_Jump_Squat')], cues: ['Land quietly with soft knees', 'Reset before each jump'] },
 ];
 
-/* Warm-up moves. It starts with jumping jacks from the finishers, or one of the first two here; the engine picks which. */
+/* Warm-up moves. Each workout starts with one that gets you moving, then some that loosen you up. */
 const WARMUP = [
-  { id: 'high-knees', name: 'High knees', basis: 'guide', src: [db('High_Knees')], cues: ['Light, quick steps', 'Swing your arms'] },
-  { id: 'march', name: 'March on the spot', basis: 'convention', src: [], cues: ['Lift your knees to hip height', 'Swing your arms'] },
-  { id: 'arm-circles', name: 'Arm circles', basis: 'guide', src: ['aceArms', db('Arm_Circles')], cues: ['Start small, then go bigger', 'Both directions'] },
-  { id: 'easy-squat', name: 'Easy squats', basis: 'guide', src: ['aceSquat', db('Bodyweight_Squat')], cues: ['Only as deep as feels good', 'Slow and relaxed'] },
-  { id: 'cat-cow', name: 'Cat-cow', basis: 'convention', src: [db('Cat_Stretch')], cues: ['On hands and knees', 'Round and arch slowly with your breath'] },
-  { id: 'easy-set', name: 'Easy practice round', basis: 'convention', src: [], cues: ['Do each one once, slow and relaxed', 'Stop well before it gets hard'] },
+  { id: 'jumping-jack', name: 'Jumping jack', role: 'move', impact: 'high', basis: 'guide', src: [db('Jumping_Jacks')], cues: ['Land softly', 'Find a rhythm you can keep'] },
+  { id: 'high-knees', name: 'High knees', role: 'move', impact: 'high', basis: 'guide', src: [db('High_Knees')], cues: ['Light, quick steps', 'Swing your arms'] },
+  { id: 'march', name: 'March on the spot', role: 'move', impact: 'low', basis: 'convention', src: [], cues: ['Lift your knees to hip height', 'Swing your arms'] },
+  { id: 'arm-circles', name: 'Arm circles', role: 'loosen', impact: 'low', basis: 'guide', src: ['aceArms', db('Arm_Circles')], cues: ['Start small, then go bigger', 'Both directions'] },
+  { id: 'easy-squat', name: 'Easy squats', role: 'loosen', impact: 'low', basis: 'guide', src: ['aceSquat', db('Bodyweight_Squat')], cues: ['Only as deep as feels good', 'Slow and relaxed'] },
+  { id: 'cat-cow', name: 'Cat-cow', role: 'loosen', impact: 'low', basis: 'convention', src: [db('Cat_Stretch')], cues: ['On hands and knees', 'Round and arch slowly with your breath'] },
 ];
+
+/* The warm-up ends with an easy move for the first leg, push and pull exercise: by group first, then by muscles.
+   The engine skips what is not clearly easier than your level. */
+const EASY = {
+  push: ['knee-pushup', 'wall-pushup'], pull: ['superman', 'cat-cow'], legs: ['easy-squat'], core: ['dead-bug', 'cat-cow'],
+  ringRow: ['ring-row-high'], pullup: ['scap-pullup'], hinge: ['glute-bridge'], dbHinge: ['glute-bridge'],
+};
 
 /* Plain descriptions for someone who has never seen the exercise. Every id needs one. */
 const HOW = {
@@ -326,7 +332,6 @@ const HOW = {
   'arm-circles': 'Stand with your arms out to the sides and draw circles in the air, small ones first, then bigger.',
   'easy-squat': 'A few slow squats to loosen your hips, knees and ankles.',
   'cat-cow': 'On hands and knees, slowly round your back up like a cat, then let your belly sink and look ahead.',
-  'easy-set': 'A few easy reps of today’s first exercises, or of a similar move without weights, to get your muscles warm.',
 };
 
 // Breathing patterns: seconds to breathe in, hold, breathe out, hold. Why these two: docs/adr/0001-home-workout-app.md, section 10.
@@ -335,5 +340,5 @@ const BREATHS = {
   box:  { name: 'Box',  parts: [4, 4, 4, 4], text: '4 in, hold, out, hold. Better when you’re rested.' },
 };
 
-const CATALOG = { HOW, EQUIPMENT, SETUPS, SOURCES, LADDERS, STRENGTH, FINISHERS, WARMUP, BREATHS };
+const CATALOG = { HOW, EQUIPMENT, SETUPS, SOURCES, LADDERS, STRENGTH, FINISHERS, WARMUP, EASY, BREATHS };
 if (typeof module !== 'undefined') module.exports = CATALOG;

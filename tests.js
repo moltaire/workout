@@ -228,36 +228,77 @@ const RESULTS = [];
     eq(E.progress(s).ladder.pushup.rung, E.EX['knee-pushup'].rung);
   });
 
-  test('practice round: the first two exercises, one step easier', () => {
-    const s = S({ length: 40 }), w = E.start(E.plan(s, T0), T0, 'a'), p = E.practice(w, s);
-    ok(w.steps.some(x => x.id === 'easy-set')); eq(p.length, 2);
-    p.forEach((q, k) => { const i = w.items[k]; eq(q.x.id, E.EX[i.ex].load ? i.ex : i.prev || i.ex); });
-    eq(p[0].x.id, 'chair-pushup'); eq(w.steps.filter(x => x.t === 'warm').map(x => x.dur), [30, 30, 30, 30, 60]);
+  const warm = s => E.start(E.plan(s, T0), T0, 'a').steps.filter(x => x.t === 'warm'), ids = l => l.map(x => x.id);
+  test('warm-up: get moving, then an easy move for legs, push and pull', () => {
+    eq(ids(warm(S())), ['jumping-jack', 'easy-squat', 'knee-pushup', 'superman']);
+    eq(ids(warm(S({ length: 40 }))), ['jumping-jack', 'arm-circles', 'cat-cow', 'easy-squat', 'knee-pushup', 'superman']);
+    for (const length of E.LENGTHS) { const w = warm(S({ length })); eq(w.map(x => x.dur), w.map(() => 30)); eq(w.length * 30, length > 30 ? 180 : 120); }
+    eq(warm(S({ jumps: false }))[0].id, 'march');
   });
-  const warm = s => E.start(E.plan(s, T0), T0, 'a').steps.filter(x => x.t === 'warm');
-  test('warm-up: get moving first, practice round last, at every length', () => {
-    for (const length of E.LENGTHS) {
-      const w = warm(S({ length, finisher: false })), ids = w.map(x => x.id);
-      eq([ids[0], ids[ids.length - 1]], ['jumping-jack', 'easy-set']); eq(w.reduce((n, x) => n + x.dur, 0), length > 30 ? 180 : 120);
-      ok(ids.every(id => E.MOVES[id] && C.HOW[id]));
+  test('warm-up: never the exercise itself, never as hard as your level, always doable', () => {
+    for (const x of Object.values(E.EX)) for (const level of ['wall-pushup', 'knee-pushup', 'pushup', 'archer-pushup']) for (const setup of ['home', 'travel']) {
+      const s = S({ setup }); s.overrides = [{ at: T0 - DAY, ex: level }];
+      const P = E.progress(s), p = E.plan(s, T0), k = Math.max(0, p.items.findIndex(i => E.EX[i.ex].slot === x.slot));
+      if (!p.items.some(i => i.ex === x.id)) E.swapPlanned(s, p, k, x.id, T0);
+      const m = p.warmup.find(m => m.to === x.id), y = m && E.EX[m.id], first = k < 2 || p.items.findIndex(i => E.EX[i.ex].slot === 'legs') === k;
+      if (!m) ok(x.id === 'wall-pushup' || !first || (x.slot === 'pull' && p.warmup.some(m => m.id === 'cat-cow')), `${x.id} at ${level}: nothing`);
+      else ok(m.id !== x.id && (E.MOVES[m.id] || (y.needs.every(n => s.setups[setup].has.includes(n)) && (y.rung === 0 || y.rung < P.ladder[y.ladder].rung) && (y.ladder !== x.ladder || y.rung < x.rung))), `${x.id} at ${level}: ${m.id}`);
+      ok(p.warmup.length === 4 && p.warmup.filter(m => E.MOVES[m.id] && E.MOVES[m.id].role === 'move').length === 1, `${x.id} at ${level}: ${ids(p.warmup)}`);
+      eq(new Set(ids(p.warmup)).size, p.warmup.length);
     }
   });
-  test('warm-up: high knees when jumping jacks are in the finisher, marching when jumps are off', () => {
-    const s = S(), seen = [];
-    for (let i = 0; i < 8; i++) { const p = E.plan(s, T0); eq(p.warmup[0], p.moves.includes('jumping-jack') ? 'high-knees' : 'jumping-jack'); seen.push(p.warmup[0]); s.log.push(sess(i, item('squat', [10, 10], 10))); }
-    eq(new Set(seen).size, 2); eq(warm(S({ jumps: false }))[0].id, 'march');
-    const v = S({ finisher: false }); v.vetoes = ['jumping-jack']; eq(warm(v)[0].id, 'high-knees');
+  test('warm-up: every leg exercise gets an easy leg move, at every length', () => {
+    for (const length of E.LENGTHS) for (const x of Object.values(E.EX).filter(x => x.slot === 'legs' && !x.load)) for (const days of [0, 1]) {
+      const s = S({ length }); s.overrides = [{ at: T0 - 9 * DAY, ex: x.id }];
+      if (days) s.log = [sess(-2, item('squat', [10, 10], 10))];                // the next workout is a hip day
+      const p = E.plan(s, T0), leg = p.items.find(i => E.EX[i.ex].slot === 'legs').ex, m = p.warmup.find(m => m.to === leg);
+      ok(m && m.easy && m.id === (E.EX[leg].pattern === 'hinge' && leg !== 'glute-bridge' ? 'glute-bridge' : 'easy-squat'), `${leg} at ${length}: ${m && m.id}`);
+    }
   });
-  test('practice round: no dumbbell, but the same muscles', () => {
-    const round = (...ids) => ({ items: ids.map(ex => ({ ex, prev: null, status: 'open' })), steps: ids.flatMap((_, k) => [{ t: 'set', item: k }, { t: 'rest', after: k }]).concat({ t: 'set', item: 0 }) });
-    const got = (s, ...ids) => E.practice(round(...ids), s).map(q => [q.x.id, q.how]);
-    eq(got(S(), 'db-shoulder-press', 'db-row'), [['knee-pushup', ''], ['superman', '']]);
-    eq(got(S(), 'db-floor-press', 'band-row'), [['knee-pushup', ''], ['band-row', 'light pull']]);
-    const strong = S(); strong.overrides = [{ at: T0 - DAY, ex: 'archer-pushup' }];
-    eq(got(strong, 'db-shoulder-press', 'db-row'), [['pushup', ''], ['superman', '']]);
-    const hurt = S(); hurt.paused = ['wall-pushup', 'pike-pushup'];
-    eq(got(hurt, 'db-shoulder-press', 'db-row'), [['db-shoulder-press', 'without weight'], ['superman', '']]);
-    for (const x of Object.values(E.EX).filter(x => x.kg)) { const [q] = E.practice(round(x.id), S()); ok(!q.x.needs.length && q.x.slot === x.slot && q.x.pattern === x.pattern, x.id + ' > ' + q.x.id); }
+  test('warm-up: a beginner gets arm circles where nothing easier exists, not a second jumping move', () => {
+    const s = S({ setup: 'travel' }); s.overrides = [{ at: T0 - DAY, ex: 'wall-pushup' }];
+    eq(ids(warm(s)), ['jumping-jack', 'arm-circles', 'easy-squat', 'cat-cow']);
+  });
+  test('warm-up: follows a swapped exercise, but keeps moves you picked yourself', () => {
+    const s = S({ setup: 'travel' }); s.overrides = [{ at: T0 - DAY, ex: 'wall-pushup' }];
+    const p = E.plan(s, T0); ok(!p.warmup.some(m => m.to === 'wall-pushup'));
+    E.swapPlanned(s, p, 0, 'pike-pushup', T0); eq(p.warmup.find(m => m.to === 'pike-pushup').id, 'wall-pushup');
+    E.swapPlannedMove(s, p, 'warm', 0, { id: 'march', role: 'move' }); E.swapPlanned(s, p, 0, 'pushup', T0);
+    eq([p.warmup[0].id, p.warmup.find(m => m.to === 'pushup').id], ['march', 'wall-pushup']);
+  });
+  test('warm-up: pike push-ups start with knee push-ups', () => {
+    const s = S(); s.overrides = [{ at: T0 - DAY, ex: 'diamond-pushup' }];
+    const m = E.swapPlanned(s, E.plan(s, T0), 0, 'pike-pushup', T0).warmup.find(m => m.to === 'pike-pushup'); eq([m.id, m.to, m.easy], ['knee-pushup', 'pike-pushup', true]);
+  });
+  test('warm-up: hidden moves and jumps stay out, whatever is hidden', () => {
+    const s = S(); s.vetoes = ['jumping-jack']; eq(warm(s)[0].id, 'high-knees');
+    s.vetoes = ['jumping-jack', 'high-knees', 'arm-circles', 'knee-pushup', 'superman']; ok(!ids(warm(s)).some(id => s.vetoes.includes(id)) && warm(s).length === 4);
+    s.vetoes = [...C.WARMUP, ...C.FINISHERS].map(m => m.id); const w = E.start(E.plan(s, T0), T0, 'a'); ok(ids(w.steps.filter(x => x.t === 'warm')).every(id => E.EX[id]) && !w.steps.some(x => x.t === 'fin'));
+    const calm = S({ jumps: false }), p = E.plan(calm, T0); for (const [kind, list] of [['warm', p.warmup], ['fin', p.moves.map(id => ({ id }))]]) ok(E.otherMoves(calm, 'home', kind, list, 0).every(m => !E.MOVES[m.id] || E.MOVES[m.id].impact === 'low'));
+  });
+  test('jumping jacks are a warm-up, not a finisher', () => ok(!C.FINISHERS.some(m => m.id === 'jumping-jack') && C.WARMUP[0].id === 'jumping-jack'));
+  test('swap before the workout: one place changes, the rest stays', () => {
+    const s = S(), p = E.plan(s, T0), was = ids(p.warmup), fin = p.moves.map(id => ({ id }));
+    E.swapPlannedMove(s, p, 'warm', 0, E.otherMoves(s, p.setup, 'warm', p.warmup, 0).find(m => m.id === 'march')); eq(ids(p.warmup), ['march', ...was.slice(1)]);
+    const m = E.otherMoves(s, p.setup, 'fin', fin, 1); ok(!m.some(x => p.moves.includes(x.id))); E.swapPlannedMove(s, p, 'fin', 1, m[0]);
+    eq(p.moves, [fin[0].id, m[0].id]); const w = E.start(p, T0, 'a'); eq(w.steps.filter(x => x.t === 'fin').map(x => [x.id, x.dur]), [0, 1, 0, 1].map(k => [p.moves[k], 40]));
+  });
+  test('swap during the workout: this round and later ones, and the timer starts over', () => {
+    const s = S(), w = E.start(E.plan(s, T0), T0, 'a'), fin = () => w.steps.filter(x => x.t === 'fin').map(x => x.id), [a, b] = fin();
+    w.i = w.steps.findIndex(x => x.t === 'fin') + 4; w.timer = { end: T0 + 5000, left: null }; s.log = [{ ...sess(0), feel: { burpee: -1 } }];
+    E.swapMove(s, w, { id: 'burpee' }, T0); eq(fin(), [a, b, 'burpee', b]); eq([E.step(w).dur, E.left(w, T0), w.steps[w.i + 1].dur], [30, 30000, 30]);
+    w.timer.left = 4000; E.swapMove(s, w, { id: 'squat-jump' }, T0); eq(w.timer.left, 40000);
+    const v = E.start(E.plan(s, T0), T0, 'b'); v.i = 2; ok(E.step(v).easy); E.swapMove(s, v, { id: 'march', role: 'move' }, T0); ok(!E.step(v).easy && E.step(v).id === 'march');
+  });
+  test('hide during the workout: the next best takes over, and it ends well if nothing is left', () => {
+    const s = S(), w = E.start(E.plan(s, T0), T0, 'a'); s.vetoes = ['jumping-jack']; E.hideMove(s, w, T0); eq(E.step(w).id, 'high-knees');
+    s.settings.jumps = false; s.vetoes.push('high-knees'); E.hideMove(s, w, T0); eq(E.step(w).id, 'march');
+    w.i = w.steps.findIndex(x => x.t === 'fin'); const other = w.steps[w.i + 2].id;
+    for (let n = 0; n < 9 && E.step(w).t === 'fin'; n++) { s.vetoes.push(E.step(w).id); E.hideMove(s, w, T0); ok(E.step(w).t === 'wrap' || !s.vetoes.includes(E.step(w).id)); }
+    eq(E.step(w).t, 'wrap'); ok(s.vetoes.includes(other));
+  });
+  test('names in a sentence keep their capitals where needed', () => {
+    eq(['pushup', 'ytw', 'v-up', 'bulgarian-split-squat', 'db-rdl'].map(id => E.low(E.EX[id].name)), ['push-up', 'Y-T-W raise', 'V-up', 'Bulgarian split squat', 'dumbbell Romanian deadlift']);
   });
 
 

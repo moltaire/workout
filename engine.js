@@ -24,6 +24,8 @@ const Engine = (() => {
   const MOVES = Object.fromEntries([...C.FINISHERS, ...C.WARMUP].map(x => [x.id, x]));
   const rungs = ladder => C.STRENGTH[ladder].map(x => EX[x.id]);
   const START = { pushup: 'pushup', squat: 'squat', front: 'plank' };
+  // For the middle of a sentence: "push-up", but "Y-T-W raise", "V-up" and "Bulgarian split squat" keep their capitals.
+  const low = name => (/^[A-Z][a-z]/.test(name) && !/^Bulgarian/.test(name) ? name[0].toLowerCase() + name.slice(1) : name);
   const startRung = ladder => (START[ladder] ? EX[START[ladder]].rung : 0);
   const stepOf = x => (x.mode === 'hold' ? 5 : 1);
 
@@ -117,7 +119,7 @@ const Engine = (() => {
     const L = P.ladder[x.ladder];
     if (n.rung > L.rung) L.rung = n.rung;
     P.ex[n.id] = { ...(P.ex[n.id] || fresh(n)), target: n.range[0], top: 0, low: 0, note: `Moved up from ${x.name.toLowerCase()}.` };
-    s.note = `Moving up to ${n.name.toLowerCase()}.`;
+    s.note = `Moving up to ${low(n.name)}.`;
     s.change = { dir: 1, label: 'Level up', to: n.id };
   }
 
@@ -131,7 +133,7 @@ const Engine = (() => {
     if (!p) { s.note = x.load && !x.kg ? 'Use a lighter band, or stretch it less.' : 'Still tough. Try swapping it for something easier.'; return; }
     if (L.rung === x.rung) L.rung = p.rung;
     P.ex[p.id] = { ...(P.ex[p.id] || fresh(p)), target: p.range[0], top: 0, low: 0, note: `Stepped down from ${x.name.toLowerCase()}.` };
-    s.note = `Stepping down to ${p.name.toLowerCase()}.`;
+    s.note = `Stepping down to ${low(p.name)}.`;
     s.change = { dir: -1, label: 'Step down', to: p.id };
   }
 
@@ -258,7 +260,7 @@ const Engine = (() => {
       if (pair.items.length) out.pairs.push(pair);
     });
 
-    const moves = C.FINISHERS.filter(m => !blocked(state, m.id) && (state.settings.jumps || m.impact === 'low'));
+    const moves = C.FINISHERS.filter(m => allowed(state, m.id));
     if (fin && moves.length) {
       const k = Math.min(fin > 4 ? 3 : 2, moves.length), start = state.log.length * k;
       for (let i = 0; i < k; i++) out.moves.push(moves[(start + i) % moves.length].id);
@@ -270,12 +272,61 @@ const Engine = (() => {
     return fit(out, length * 60, pace(state));
   }
 
-  // Get moving, loosen up, then an easy round of the first exercises, which has the best evidence (ADR 0001, section 2).
-  // No jumping jacks if they come up again in today's finisher.
+  // Get moving, then an easy move for the first leg, push and pull exercise (ADR 0001, section 2).
+  // Loosening moves fill what is left: two in long workouts, and one wherever nothing easier exists.
   function warmup(state, p) {
-    const jacks = !p.moves.includes('jumping-jack') && !blocked(state, 'jumping-jack');
-    const first = !state.settings.jumps ? 'march' : jacks ? 'jumping-jack' : 'high-knees';
-    return [first, 'arm-circles', ...(p.warm > 2 ? ['easy-squat', 'cat-cow'] : []), 'easy-set'];
+    const legs = p.items.find(i => EX[i.ex].slot === 'legs'), first = p.pairs[0] ? p.pairs[0].items.map(k => p.items[k]) : [];
+    const ready = [], fits = role => m => MOVES[m.id] && MOVES[m.id].role === role;
+    for (const i of new Set([...(legs ? [legs] : []), ...first])) {
+      const [m] = warmMoves(state, p.setup, ready, { role: 'loosen', to: i.ex });
+      if (m && m.easy) ready.push(m);
+    }
+    const start = warmMoves(state, p.setup, ready, { role: 'move' }).filter(fits('move')).slice(0, 1);
+    const loosen = warmMoves(state, p.setup, ready, { role: 'loosen' }).filter(fits('loosen')).slice(0, p.warm * 2 - start.length - ready.length);
+    return [...start, ...loosen, ...ready];
+  }
+  // What fits a place in the warm-up, best first. `to` is the exercise it gets you ready for, and `easy` says that this move does.
+  function warmMoves(state, setup, taken, { role, to }) {
+    const own = to && EX[to], P = progress(state), has = setupOf(state, setup).has;
+    const easier = x => x.needs.every(n => has.includes(n)) && (x.rung === 0 || x.rung < P.ladder[x.ladder].rung) && (x.ladder !== own.ladder || x.rung < own.rung);
+    const easy = own ? [...(C.EASY[own.ladder] || []), ...C.EASY[own.slot]].filter(id => !EX[id] || easier(EX[id])) : [];
+    const rest = C.WARMUP.slice().sort((a, b) => (b.role === role) - (a.role === role)).map(m => m.id);
+    return [...new Set([...easy, ...rest])].filter(id => allowed(state, id) && !taken.some(m => m.id === id))
+      .map(id => ({ id, role, ...(to && { to, easy: easy.includes(id) }) }));
+  }
+  const allowed = (state, id) => !blocked(state, id) && (state.settings.jumps || !MOVES[id] || MOVES[id].impact === 'low');
+
+  // Other moves for one place in the warm-up or finisher: `list` is what's planned there today, `k` the place.
+  function otherMoves(state, setup, kind, list, k) {
+    if (kind === 'warm') return warmMoves(state, setup, list, list[k]);
+    return C.FINISHERS.filter(m => allowed(state, m.id) && !list.some(x => x.id === m.id)).map(m => ({ id: m.id }));
+  }
+  function swapPlannedMove(state, p, kind, k, m) {
+    if (kind === 'warm') { p.warmup[k] = m; p.byHand = true; }
+    else { p.moves[k] = m.id; p.work[m.id] = finWork(state)[m.id] || WORK; }
+    return p;
+  }
+  // During the workout. A finisher move changes in all rounds still to come, and the current one starts over.
+  function swapMove(state, w, m, now) {
+    const { t, id } = step(w);
+    w.steps.forEach((s, i) => {
+      if (i < w.i || s.t !== t || s.id !== id) return;
+      delete s.easy; Object.assign(s, m);
+      if (t !== 'fin') return;
+      s.dur = finWork(state)[m.id] || WORK;
+      if (w.steps[i + 1].t === 'gap') w.steps[i + 1].dur = MINUTE - s.dur;
+    });
+    const ms = step(w).dur * 1000;
+    w.timer = { end: now + ms, left: w.timer && w.timer.left != null ? ms : null };
+    return w;
+  }
+  // Hidden during the workout: the next best move takes over. If none is left, today's other finisher move does, or the step ends.
+  function hideMove(state, w, now) {
+    const { t, id } = step(w), list = w.steps.filter(s => s.t === t), rest = t === 'fin' && list.find(s => s.id !== id && allowed(state, s.id));
+    const m = otherMoves(state, w.setup, t, list, list.indexOf(step(w)))[0] || (rest && { id: rest.id });
+    if (m) return swapMove(state, w, m, now);
+    do advance(w, now); while (t === 'fin' && step(w).t !== 'wrap');
+    return w;
   }
 
   // Trim rest, then finisher, then rounds until the session fits.
@@ -314,7 +365,10 @@ const Engine = (() => {
 
   // Swap or drop before starting.
   function swapPlanned(state, p, index, id, now) {
+    const was = p.items[index].ex;
     p.items[index] = itemFor(state, p, id, now, p.items[index].planned);
+    if (!p.byHand) p.warmup = warmup(state, p);          // otherwise your own choices stay
+    else p.warmup.forEach((m, k) => { if (m.to === was) p.warmup[k] = warmMoves(state, p.setup, p.warmup.filter((_, i) => i !== k), { role: m.role, to: id })[0] || m; });
     p.stopgap = p.items.some(i => C.LADDERS[EX[i.ex].ladder].stopgap);
     p.base = estimate(p); p.est = Math.round(p.base * pace(state));
     return p;
@@ -324,8 +378,7 @@ const Engine = (() => {
 
   function start(p, now, id) {
     const steps = [];
-    const share = id => (id === 'easy-set' ? 2 : 1), shares = p.warmup.reduce((n, id) => n + share(id), 0);   // two exercises need more time
-    p.warmup.forEach(id => steps.push({ t: 'warm', id, dur: Math.round(p.warm * 60 * share(id) / shares) }));
+    for (const m of p.warmup) steps.push({ t: 'warm', ...m, dur: Math.round(p.warm * 60 / p.warmup.length) });
     for (const pair of p.pairs)
       for (let r = 0; r < pair.rounds; r++)
         for (const i of pair.items) steps.push({ t: 'set', item: i }, { t: 'rest', after: i, dur: restFor(p, pair) });
@@ -340,26 +393,7 @@ const Engine = (() => {
     return advance(w, now);
   }
 
-  // For the practice round: a move for the same muscles that needs no equipment, a step below your level
-  // and never harder than where the group starts, such as a normal push-up.
-  function bare(state, own) {
-    const P = progress(state), main = x => (C.LADDERS[x.ladder].main ? 0 : 1);
-    const same = usable(state, []).filter(x => x.slot === own.slot && x.pattern === own.pattern).sort((a, b) => main(a) - main(b));
-    const steps = same.filter(x => x.ladder === same[0].ladder).sort((a, b) => a.rung - b.rung);
-    return steps.filter(x => x.rung < P.ladder[x.ladder].rung && x.rung <= startRung(x.ladder)).pop() || steps[0];
-  }
-
-  // What the easy practice round consists of: the exercises of the first round, one step easier. Bands just pull lighter.
   // Dumbbell exercises get a bodyweight move instead, so the weight only has to be set once.
-  function practice(w, state) {
-    const round = [];
-    for (const s of w.steps) if (s.t === 'set') { if (round.includes(s.item)) break; round.push(s.item); }
-    const first = round.slice(0, 2).filter(k => w.items[k].status === 'open');
-    return first.map(k => {
-      const i = w.items[k], own = EX[i.ex], x = (own.kg ? bare(state, own) : !own.load && EX[i.prev]) || own;
-      return { x, n: x.mode === 'hold' ? 10 : 5, how: x.kg ? 'without weight' : x.load ? 'light pull' : '' };
-    });
-  }
 
   const live = (w, s) => {
     const k = s.t === 'set' ? s.item : s.t === 'rest' ? s.after : null;
@@ -492,6 +526,6 @@ const Engine = (() => {
     return { part, level: [soft, 1, 1 - soft, 0][part] };
   }
 
-  return { month, breathAt, EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, isLast, askFin, setFeel, finWork, drop, swap, finish, practice, review, daysSince, weekSets, usable, setupOf, pace };
+  return { month, breathAt, EX, MOVES, LENGTHS, rungs, startRung, progress, plan, alternatives, swapPlanned, start, advance, step, left, pause, resume, tick, logSet, isLast, askFin, setFeel, finWork, drop, swap, finish, review, daysSince, weekSets, usable, setupOf, pace, low, otherMoves, swapPlannedMove, swapMove, hideMove };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

@@ -67,7 +67,7 @@ for (const [slot, title] of [['push', 'Push'], ['pull', 'Pull'], ['legs', 'Legs'
   }
 }
 md += `## Finishers\n\n| Exercise | Impact | How it works | Cues | Source |\n|---|---|---|---|---|\n${C.FINISHERS.map(x => `| **${x.name}** | ${x.impact} | ${C.HOW[x.id]} | ${x.cues.join('. ')}. | ${srcs(x)} |`).join('\n')}\n\n`;
-md += `## Warm-up\n\nStarts with jumping jacks (see Finishers), high knees or marching, and ends with the easy practice round. Easy squats and cat-cow only come up in 40-minute workouts.\n\n| Exercise | How it works | Cues | Source |\n|---|---|---|---|\n${C.WARMUP.map(x => `| **${x.name}** | ${C.HOW[x.id]} | ${x.cues.join('. ')}. | ${srcs(x)} |`).join('\n')}\n`;
+md += `## Warm-up\n\nStarts with one move to get going. Then comes an easier move for the first leg, push and pull exercise, such as knee push-ups before push-ups. 40-minute workouts add arm circles and cat-cow. Every move can be swapped or hidden.\n\n| Exercise | Impact | How it works | Cues | Source |\n|---|---|---|---|---|\n${C.WARMUP.map(x => `| **${x.name}** | ${x.impact} | ${C.HOW[x.id]} | ${x.cues.join('. ')}. | ${srcs(x)} |`).join('\n')}\n`;
 fs.writeFileSync(path.join(root, 'docs/catalogue.md'), md);
 console.log(`ok: ${all.length} exercises (${strength.length} strength), guide ${n('guide')}, convention ${n('convention')}`);
 console.log(cover.map(([a, c]) => `${a}: push/pull/squat/hinge/core = ${c.join('/')}`).join('\n'));

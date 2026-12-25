@@ -40,13 +40,15 @@ The finisher is a short circuit of easy, familiar exercises. It never affects st
 | 30 min | 2 min | 3 sets each | 3 sets each | 2 sets each | 6 min | 29:20 |
 | 40 min | 3 min | 4 sets each | 4 sets each | 3 sets each | 7 min | 39:20 |
 
-**Warm-up:** 30 seconds to get moving, 30 seconds of arm circles, then a minute with an easy round of the first two exercises. 40-minute workouts add easy squats and cat-cow.
+**Warm-up:** 30 seconds each: one move to get going, then an easier move for the first leg, push and pull exercise, such as easy squats before Bulgarian split squats or knee push-ups before pike push-ups. 40-minute workouts add arm circles and cat-cow.
 
-- **The practice round** matters most. When time is short, a review recommends warming up with the exercise itself and skipping general warm-ups; it also notes that with higher reps, the first ones already act as a warm-up [3]. Dumbbell exercises get a similar move without equipment, so the weight only has to be set once.
-- **Jumping jacks** are there because they get you moving, not because of strong evidence. One study found stronger leg presses after a general warm-up, but with 13 people and 20 minutes of cycling [11]. High knees replace them when they are in the day's finisher, and marching when jumping exercises are off.
+- **The easier moves** matter most. When time is short, a review recommends warming up with the exercise itself and skipping general warm-ups; it also notes that with higher reps, the first ones already act as a warm-up [3]. At first this was one step called "practice round" with 5 reps of the exercise or the step below. For exercises without an easier step that was almost a full set, and it was unclear what to do. Now each move has its own screen, is always clearly easier, and never needs a weight. Legs come third in the workout, so they had no preparation at all; their move replaced arm circles in the shorter workouts, because the push and pull moves already use the shoulders. Someone on the very first step, such as wall push-ups, gets arm circles instead. Which move belongs to which group is our own choice, not taken from a study.
+- **Jumping jacks** are there because they get you moving, not because of strong evidence. One study found stronger leg presses after a general warm-up, but with 13 people and 20 minutes of cycling [11]. High knees replace them when they are hidden, and marching when jumping exercises are off. They used to be a finisher as well. In a study with 10 people, they took about as much energy per minute as squats and lunges, and clearly less than burpees [12]. So they are not too light for it, but one place in the workout is enough.
 - **Stretching** is left out: it is only worth prioritising to become more flexible [3]. The first version had inchworms and hip hinges and kept the practice round for 40-minute workouts. That was habit, not evidence.
 
 The estimates assume 80 seconds per set, including rest and changeover. One-sided exercises take longer, so the planner stores a duration per exercise. After three complete workouts it also adjusts to your own pace. If a session would run over, it shortens rest first, then the finisher, then drops rounds.
+
+**Swapping:** every warm-up and finisher move can be swapped for the day or hidden, on Today and while it is running. Nobody should be stuck with a move they can't do, or one that disturbs the neighbours. A finisher move changes in all rounds still to come, and its timer starts over.
 
 Length has a default in settings and can be changed for a single day before starting. The finisher can be switched off; at 20 minutes, its time then goes to a third legs + core set.
 
@@ -219,7 +221,7 @@ Today says "Ready to go": the place and length share one row, Start comes right 
 
 The place shows its equipment as pictograms. Tapping it opens a list of all places plus "Add a place", so any number of places fits. A new place is only created when saved, and is then selected.
 
-Every timer signals its end twice: with sound, and visually, by a pulsing number in the last 3 seconds and a flash at zero. iPhones silence web audio on mute. Playing through mute would mean acting as a media app, which would probably pause the user's music, so we chose the visual signal instead. Vibration is not available to web apps on iPhone.
+Every timer signals its end twice: with sound, and visually, by a pulsing number in the last 3 seconds and a flash at zero. iPhones silence web audio on mute. Playing through mute would mean acting as a media app, which would probably pause the user's music, so we chose the visual signal instead. Vibration is not available to web apps on iPhone. The first beeps were too short to notice on a phone speaker (audible for about 50 ms); they are now 150 ms for the last 3 seconds and 400 ms at zero, and louder. If the iPhone has paused the sound, the app wakes it up first instead of skipping the beep. Switching sounds on plays a sample.
 
 Music must keep playing during a workout. The app therefore sets its audio session to `ambient`, which mixes with music and stays silent on mute. An optional, experimental voice (off by default) uses the phone's built-in speech and announces the next step when a timer ends. WebKit's source puts speech on a separate, mixable audio session, but that change is recent (November 2026) and older versions may pause the music. Whether speech is audible on mute is unconfirmed. Both need a check on a real iPhone, which is why switching it on plays a sample.
 
@@ -284,5 +286,6 @@ Checked through abstracts, summaries and press material, not full papers. Verify
 9. [Box breathing or six breaths per minute](https://pmc.ncbi.nlm.nih.gov/articles/PMC12622787) (40 students, after high-intensity intervals)
 10. Marchant et al. (2025), [Comparing square, 4-7-8 and 6 breaths-per-minute breathing](https://pubmed.ncbi.nlm.nih.gov/39864026/) (84 students, single session)
 11. Abad et al. (2011), [Combination of general and specific warm-ups improves leg-press one repetition maximum](https://pubmed.ncbi.nlm.nih.gov/21544000/) (13 trained people)
+12. Poulios et al. (2024), [Energy expenditure of body-weight resistance exercises](https://pubmed.ncbi.nlm.nih.gov/39178048/) (10 young adults)
 
 Storage limits: [web.dev on browser storage](https://web.dev/articles/storage-for-the-web), [WebKit bug 209501](https://bugs.webkit.org/show_bug.cgi?id=209501)
